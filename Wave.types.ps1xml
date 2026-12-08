@@ -8869,31 +8869,6 @@ Duration</Value>
     </Members>
   </Type>
   <Type>
-    <Name>Wave.net</Name>
-    <Members>
-      <ScriptProperty>
-        <Name>Include</Name>
-        <GetScriptBlock>
-                        &lt;#
-.SYNOPSIS
-    Wave.net Includes
-.DESCRIPTION
-    Parts of Wave are dynamically compiled.
-    
-    Each distinct class is written in a PowerShell script that outputs C#.
-
-    This property indicates which scripts to include.
-#&gt;
-
-@(
-    'Frequency'
-    'Math'
-) -replace '$', '.cs'
-                    </GetScriptBlock>
-      </ScriptProperty>
-    </Members>
-  </Type>
-  <Type>
     <Name>WaveLinq</Name>
     <Members>
       <ScriptMethod>
