@@ -213,13 +213,77 @@ Octave</Value>
       <ScriptProperty>
         <Name>ClosestNote</Name>
         <GetScriptBlock>
-                        $frequency = @($this.Frequency)[0]
+                        &lt;#
+.SYNOPSIS
+    Gets the closest note
+.DESCRIPTION
+    Gets the closest letter for a Note's fundamental frequency.
+    
+    Notes can be played _many_ ways, but this provides a simple identifier for each note.
 
-if ($frequency -and $frequency.pstypenames -notcontains 'Frequency') {
-    $frequency.pstypenames.Add('Frequency')        
+#&gt;
+if ($this.Frequency -is 'Wave.Frequency') {
+    return $this.Frequency.Letter
+} else {
+    $frequency = @($this.Frequency)[0]
+
+    if ($frequency -and $frequency.pstypenames -notcontains 'Frequency') {
+        $frequency.pstypenames.Add('Frequency')        
+    }
+
+    $frequency.Letter
 }
+                    </GetScriptBlock>
+      </ScriptProperty>
+      <NoteProperty>
+        <Name>DefaultDisplay</Name>
+        <Value>Frequency
+Duration
+ClosestNote
+Instrument</Value>
+      </NoteProperty>
+    </Members>
+  </Type>
+  <Type>
+    <Name>Wave.Note</Name>
+    <Members>
+      <MemberSet>
+        <Name>PSStandardMembers</Name>
+        <Members>
+          <PropertySet>
+            <Name>DefaultDisplayPropertySet</Name>
+            <ReferencedProperties>
+              <Name>Frequency</Name>
+              <Name>Duration</Name>
+              <Name>ClosestNote</Name>
+              <Name>Instrument</Name>
+            </ReferencedProperties>
+          </PropertySet>
+        </Members>
+      </MemberSet>
+      <ScriptProperty>
+        <Name>ClosestNote</Name>
+        <GetScriptBlock>
+                        &lt;#
+.SYNOPSIS
+    Gets the closest note
+.DESCRIPTION
+    Gets the closest letter for a Note's fundamental frequency.
+    
+    Notes can be played _many_ ways, but this provides a simple identifier for each note.
 
-$frequency.Letter
+#&gt;
+if ($this.Frequency -is 'Wave.Frequency') {
+    return $this.Frequency.Letter
+} else {
+    $frequency = @($this.Frequency)[0]
+
+    if ($frequency -and $frequency.pstypenames -notcontains 'Frequency') {
+        $frequency.pstypenames.Add('Frequency')        
+    }
+
+    $frequency.Letter
+}
                     </GetScriptBlock>
       </ScriptProperty>
       <NoteProperty>
