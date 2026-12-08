@@ -1,1 +1,1 @@
-Wave.WaveFrequency
+Wave.Frequency
