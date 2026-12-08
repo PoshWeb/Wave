@@ -1,7 +1,7 @@
 <!-- Generated with EZOut 2.0.6: Install-Module EZOut or https://github.com/StartAutomating/EZOut -->
 <Types>
   <Type>
-    <Name>Wave.WaveFrequency</Name>
+    <Name>Wave.Frequency</Name>
     <Members>
       <MemberSet>
         <Name>PSStandardMembers</Name>
