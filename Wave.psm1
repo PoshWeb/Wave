@@ -11,13 +11,19 @@ $waveLinq = [PSCustomObject]@{PSTypeName='WaveLinq'}
 $waveDotNet = [PSCustomObject]@{PSTypeName='Wave.net'}
 try {
     $addTypeSplat = [Ordered]@{
-        TypeDefinition = @(
+        TypeDefinition = @(            
             foreach ($include in $waveDotNet.Include) {
                 if ($waveDotNet.$include.Invoke) {
                     $waveDotNet.$include()
                 }
             }
             $waveLinq.TypeDefinition
+
+            foreach ($source in Get-ChildItem -Path (
+                Join-Path $PSScriptRoot Wave.net
+            ) -Filter *.cs.ps1) {
+                & $source
+            }
                         
         ) -join [Environment]::NewLine
     }
