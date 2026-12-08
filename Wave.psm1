@@ -12,11 +12,6 @@ $waveDotNet = [PSCustomObject]@{PSTypeName='Wave.net'}
 try {
     $addTypeSplat = [Ordered]@{
         TypeDefinition = @(            
-            foreach ($include in $waveDotNet.Include) {
-                if ($waveDotNet.$include.Invoke) {
-                    $waveDotNet.$include()
-                }
-            }
             $waveLinq.TypeDefinition
 
             foreach ($source in Get-ChildItem -Path (
