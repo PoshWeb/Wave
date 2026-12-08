@@ -1,0 +1,416 @@
+<#
+.SYNOPSIS
+    Wave Note Class Definition
+.DESCRIPTION
+    Defines the type for Wave notes.
+.NOTES
+
+#>
+param(
+# The name of the class
+[string]
+$ClassName = 'Note',
+
+# The namespace the class is in.
+[string]
+$Namespace = 'Wave',
+
+# The namespaces we will use.
+[string[]]
+$Using = @(
+    'System'
+    'System.Collections'    
+    'System.Collections.Generic'
+    'System.Collections.ObjectModel'
+    'System.Collections.Specialized'    
+    'System.Management.Automation'    
+    'System.Timers'
+    'System.Text.RegularExpressions'
+),
+
+# The class type (in case we suddenly want to make it a `struct` instead)
+[string]
+$ClassType = 'class',
+
+# Any modifiers on the class.  By default the class will be public
+[string[]]
+$Modifier = 'public',
+
+# Any constructors.
+[string[]]$Constructor = @(
+    "public $ClassName() { }"
+
+    "public $ClassName(Frequency frequency) {
+        this.Frequency = frequency;
+        this.Duration = frequency;
+    }"
+
+    "public $ClassName(Frequency frequency, TimeSpan duration) {
+        this.Frequency = frequency;
+        this.Duration = duration;
+    }"
+
+@"
+    
+    public $ClassName(IDictionary dictionary) {
+        this.Parameters = dictionary;
+    }
+"@
+),
+
+# Any properties
+[string[]]$Property = @(    
+
+    function parameter(
+        [string]$Name, 
+        [string]$Type = 'string', 
+        [string]$Get, 
+        [string]$Set, 
+        [string[]]$Alias, 
+        [string]$Default,
+        [string[]]$Invalidate
+    ) {
+
+$inner = '_' + 
+    $name.Substring(0,1).ToLower() +
+    $name.Substring(1);
+
+$Body = @(
+    if (-not $Get) { "get { return $inner; }"}
+    else {"get { $get }"}
+    if (-not $set) {
+        "set { $inner = value; $(
+            if ($Invalidate) {foreach ($invalid in $invalidate) {
+                "$invalid = null;"
+            }}
+        ) }"
+    }
+    else {"set { $Set }"}
+)
+
+@(
+"$Type $inner$(if ($Default) { " = $Default"});"
+"[Parameter(ValueFromPipelineByPropertyName=true)]"
+if ($Alias) { "[Alias(`"$($alias -join '", "')`")]"}
+"public $Type $Name { $Body }"
+) -join [Environment]::NewLine
+    }
+
+
+    $dirty = @{Invalidate='_samples'}
+
+    parameter Frequency Frequency @dirty -Alias 'F' -Default '(Frequency)0.0'
+    parameter Duration TimeSpan @dirty -Alias 'D' -Default (
+        'TimeSpan.FromSeconds(0.42)'
+    )
+    
+    parameter Time TimeSpan -Alias 'T'
+
+    parameter Volume double @dirty -Alias 'V' -Default (
+        '1/Math.PI'
+    )
+
+    parameter Chords double[] @dirty -Alias 'C'
+
+    parameter Weights double[] @dirty -Alias 'W'
+
+    parameter Envelope double[] @dirty -Alias 'E', 'Env'
+
+    parameter Instrument string @dirty -Alias 'I'
+
+    parameter SampleRate double @dirty -Alias 'SR' -Default (
+        '44100'
+    )
+
+@"
+
+double[] _samples = null;
+
+[Parameter(ValueFromPipelineByPropertyName=true)]
+[Alias("S", "Sound", "Sample")]
+public double[] Samples {
+    get { 
+        if (_samples == null) {
+            List<double> samples = new List<double>(this.GetSamples());
+            _samples = samples.ToArray();
+            return _samples;
+        }
+        return _samples;
+    } set {
+        _samples = value; 
+    }
+}
+"@
+
+@"
+public IDictionary Parameters {
+    get {
+        OrderedDictionary myParameters = new OrderedDictionary(StringComparer.OrdinalIgnoreCase);
+        
+        foreach (var property in this.GetType().GetProperties()) {
+            if (! property.CanWrite || ! property.CanWrite) { continue; }            
+            bool shouldInclude = false;
+            foreach (var attribute in property.GetCustomAttributes(false)) {
+                if (attribute is ParameterAttribute) {
+                    shouldInclude = true;
+                    break;
+                }
+            }
+            if (! shouldInclude) { continue;}
+            var propertyValue = property.GetValue(this);
+
+            if (propertyValue != null) {
+                myParameters[property.Name] = propertyValue;
+            }                                                        
+        }
+
+        return myParameters;
+    }
+    set {
+        IDictionary dictionary = value;
+        foreach (var property in this.GetType().GetProperties()) {
+            if (! property.CanWrite) { continue; }
+                        
+            var key = property.Name;
+            if (dictionary.Contains(key)) {
+                var converted = LanguagePrimitives.ConvertTo(
+                    dictionary[key], property.PropertyType
+                );
+                property.SetValue(this, converted);
+            }
+
+            foreach (var attribute in property.GetCustomAttributes(true)) {                
+                if (attribute is AliasAttribute) {
+                    foreach (string alias in 
+                        ((AliasAttribute)attribute).AliasNames
+                    ) {                        
+                        if (dictionary.Contains(alias)) {
+                            var converted = LanguagePrimitives.ConvertTo(
+                                dictionary[alias], property.PropertyType
+                            );
+                            property.SetValue(this, converted);
+                        }
+                    }
+                }
+            }
+        };
+    }
+}
+"@
+),
+
+# Any operators
+[string[]]
+$Operators = @(
+    function operator {
+        param([string]$Signature, [string]$Operator, [string[]]$Operands, [string]$Body, [string]$Summary)
+        @(
+            if ($summary) {
+                "/// <summary>"
+                "/// $(
+                    $summary -split '(?>\r\n|\n)' -join (
+                        [Environment]::NewLine + '/// '                    
+                    )
+                )"
+                "/// </summary>"
+            }
+            "$Signature operator $operator($($Operands -join ', ')) $body"
+        ) -join [Environment]::NewLine
+        
+    }
+
+    $implicit = @{Signature = "public static implicit"}
+    $explicit = @{Signature = "public static explicit"}
+
+    # Implicit and Explicit conversions
+    operator @implicit -Operator "double[]" -Operands @(
+        "$ClassName other"
+    ) -Body @"
+    {        
+        return other.Samples;
+    }
+"@  -Summary 'A Note as a `double[]` is it''s samples'
+    
+    operator @implicit -Operator "double" -Operands @(
+        "$ClassName other"
+    ) -Body "{
+        if (other.Frequency != null) { return other.Frequency.Hertz; }
+        return 0;
+    }" -Summary 'A Note as a `double` is it''s frequency in Hertz'    
+
+    operator @implicit -Operator "TimeSpan" -Operands @(
+        "$ClassName other"
+    ) -Body "{
+        return other.Duration;
+    }" -Summary 'A Note as a `TimeSpan` is the duration'    
+
+    operator @implicit -Operator "Frequency" -Operands @(
+        "$ClassName other"
+    ) -Body "{
+        return other.Frequency;
+    }" -Summary 'A Note as a `Frequency` is the Frequency'    
+
+    
+
+    operator @implicit -Operator "OrderedDictionary" -Operands @(
+        "$ClassName other"
+    ) -Body "{
+        return (OrderedDictionary)other.Parameters;
+    }" -Summary "A Note as a OrderedDictionary is the Parameters."
+
+    operator @implicit -Operator "Hashtable" -Operands @(
+        "$ClassName other"
+    ) -Body @"
+    {
+        Hashtable hashtable = new Hashtable(StringComparer.OrdinalIgnoreCase);
+        var parameters = other.Parameters;
+        foreach (var key in parameters.Keys) {
+            hashtable[key] = parameters[key];
+        }
+        return hashtable;
+    }
+"@ -Summary "A Note as a Hashtable is the Parameters."
+),
+
+[Collections.IDictionary]
+$Interfaces = [Ordered]@{},
+
+[string[]]
+$Members = @(
+        # Overriding Equals
+@'
+        public bool Equals(double other) { return false; }        
+'@
+
+        # Custom stringification
+@'
+        public override string ToString () {            
+            return this.Frequency.Letter + '@' + this.Duration.TotalSeconds;
+        }
+'@
+
+
+foreach ($waveType in 'Sine', 'Triangle', 'Square', 'Sawtooth') {    
+@"
+    public IEnumerable<double> $WaveType() {
+        if (this.Duration.TotalSeconds == 0) { yield break; }
+        if (this.SampleRate == 0) { yield break; }
+
+        if (
+            this.Chords != null &&
+            this.Chords.Length > 0
+        ) {
+            int sampleNumber = 0;
+            List<double> samples = 
+                new List<double>(
+                    this.Frequency.$waveType(
+                        this.Duration,
+                        this.SampleRate,
+                        this.Chords,
+                        this.Weights
+                    )
+                );
+
+            if (this.Envelope != null && this.Envelope.Length > 0) {
+                
+                foreach (double sample in samples) {
+                    yield return sample * (
+                        this.Envelope[sampleNumber % this.Envelope.Length]
+                    ) * this.Volume; 
+                    sampleNumber++;
+                }
+            } 
+            else {                
+                double ft = (double)1/(double)samples.Count;
+                foreach (double sample in samples) {                    
+                    yield return sample * (1.0 - ft*sampleNumber) * this.Volume;
+                    sampleNumber++; 
+                }
+            }
+            
+            yield break;
+        }
+        if (this.Envelope != null && 
+            this.Envelope.Length > 0
+        ) {
+            foreach (double sample in 
+                this.Frequency.$waveType(this.Duration, this.SampleRate, this.Volume, this.Envelope)
+            ) {
+                yield return sample;
+            }
+        } else {
+            foreach (double sample in 
+                this.Frequency.$waveType(this.Duration, this.SampleRate, this.Volume, (double)1)
+            ) {
+                yield return sample;
+            } 
+        }
+        
+    }
+"@    
+}
+
+@"
+
+        /// Synchronizes the note and its samples     
+        public IEnumerable<double> GetSamples() {            
+            // Got no instrument or envelope?
+            if (this.Instrument == null && 
+                ( 
+                    this.Envelope == null ||
+                    this.Envelope.Length == 0
+                )
+            ) {
+                // make a sine wave normal velocity.
+                foreach (double sample in 
+                    this.Frequency.Sine(this.Duration, this.SampleRate, this.Volume, 1)
+                ) {
+                    yield return sample;    
+                }
+                yield break;
+            }
+            $(
+                @(foreach ($waveType in 'Sine', 'Sawtooth', 'Square', 'Triangle') {
+@"
+            if (String.Compare(this.Instrument, "$($waveType)", true) == 0) {
+                foreach (double sample in this.$waveType()) { yield return sample; }
+                yield break;
+            }
+"@        
+                }) -join [Environment]::NewLine    
+            )            
+        }
+"@
+)
+)
+
+
+
+
+@(
+
+if ($namespace) {
+    "namespace $namespace {"
+}
+
+$using -replace '^', 'using ' -replace '\;?$', ';' -join [Environment]::NewLine
+
+[Environment]::NewLine
+
+"$($Modifier -join ' ') $ClassType $ClassName $(
+    if ($Interfaces.Count) { ':' +($Interfaces.Keys -join ', ')}
+) {"
+    $Constructor
+    $Property
+    $operators
+    $Interfaces.Values
+    $Members
+"}"
+
+if ($namespace) {
+    "}"
+}
+
+) -join ( [Environment]::NewLine * 2)
+
+return
