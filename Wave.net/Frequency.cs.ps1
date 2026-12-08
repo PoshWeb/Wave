@@ -98,20 +98,31 @@ $Modifier = 'public',
 @"
     public string Letter {
         get {
+            // If the hertz is zero,
+            // we think of the frequency as a rest
+            // (not as C with an infinite octave)
+            if (this.Hertz == 0) { return "~"; }
+
+            // If it's non zero, get our midi number
             double midiNumber = this.MidiNumber;
+            // and determine it's remainder from 12
             double remainder = (midiNumber - 12) % 12;
+            // If it is within our range
             if (midiNumber < 12 && midiNumber >= 0) {
+                // return the letter and the octave
                 return $ClassName.Letters[
                     (int)Math.Round(midiNumber)
-                ] + this.Octave.ToString();                                        
+                ] + this.Octave.ToString();                                     
             }                            
-                
+            
+            // Negative midi numbers are effectively LFOs
+            // but the letter scaling gets a little weird.
             // C-1 is MIDI 0, so we wrap at this point
             if (midiNumber < 0) {
                 remainder = (midiNumber % 12);
             }
                 
-            // If our remainder was negative, wrap
+            // If our remainder was negative, wrap at the opposite end
             if (remainder < 0) {
                 remainder = 12 + remainder;
             }
