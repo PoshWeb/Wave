@@ -2,9 +2,9 @@
 <Configuration>
   <ViewDefinitions>
     <View>
-      <Name>Wave.WaveFrequency</Name>
+      <Name>Wave.Frequency</Name>
       <ViewSelectedBy>
-        <TypeName>Wave.WaveFrequency</TypeName>
+        <TypeName>Wave.Frequency</TypeName>
       </ViewSelectedBy>
       <TableControl>
         <TableHeaders>
