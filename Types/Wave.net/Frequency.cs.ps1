@@ -12,7 +12,7 @@
 param(
 # The name of the class
 [string]
-$ClassName = 'WaveFrequency',
+$ClassName = 'Frequency',
 
 # The namespace the class is in.
 [string]

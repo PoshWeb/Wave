@@ -56,20 +56,20 @@ $waveFormat = $currentWave.WaveFormat
 # We never need to make the same wave twice,
 # so we want a runspace-wide cache of our waves.
 # This makes it _much_ faster to generate most notes
-$waveTable = Get-TypeData -TypeName WaveTable -ErrorAction Ignore
+$wavePool = Get-TypeData -TypeName WavePool -ErrorAction Ignore
 
 # If the cache is uninitialized
-if (-not $waveTable.Members.WaveCache) {
+if (-not $wavePool.Members.WaveCache) {
     # Create it
-    Update-TypeData -TypeName WaveTable -MemberName "WaveCache" -MemberType NoteProperty -Value (
+    Update-TypeData -TypeName WavePool -MemberName "WaveCache" -MemberType NoteProperty -Value (
         [Ordered]@{}
     ) -Force
 }
 
 # Create a Wave Table prototype
-$waveTable = [PSCustomObject]@{PSTypeName='WaveTable'}
+$wavePool = [PSCustomObject]@{PSTypeName='WavePool'}
 # and get the static cache.
-$waveCache = $waveTable.WaveCache
+$waveCache = $wavePool.WaveCache
 
 filter waveID {
     $note = $_
@@ -222,19 +222,22 @@ $NewWaves = @()
         # Now that our instruments are natively polyphonic
         # we can just pass our list of frequencies
         $note = [Ordered]@{} + $noteSequence[$index]
+
         $note.Frequency = $frequencyList
+
         if (-not $note.Weights) {
             $note.Weights = $currentWave.Weights
-        }        
+        }
+
         $note['Instrument'] = $Instrument
         
         $NewMelody += @(
             [PSCustomObject]([Ordered]@{PSTypeName='Note'} + $note)
         )
 
-        foreach ($frequency in $NewMelody[-1].Frequency) {
-            $frequency.pstypenames.add('Frequency')
-        }
+        $NewMelody[-1].Frequency = @(
+            $NewMelody[-1].Frequency -as 'double[]' -as 'Wave.Frequency[]'
+        )
 
         # Collect our instrument parameters
         $instrumentParameters = [Ordered]@{}
@@ -299,7 +302,7 @@ $NewWaves = @()
     # If we have not cached the combined wave
     if (-not $WaveCache[$cacheKey]) {
         # Create an array of samples to hold the sums
-        [double[]]$sumSamples = (
+        [double[]]$SumSamples = (
             @(0) * $AllSamples[0].Length
         )
 
@@ -334,6 +337,10 @@ $NewWaves = @()
 # Last but not least: complete our progress bars
 $progress.Activity = "Encoding"
 Write-Progress @progress
+
+if ($currentWave.Duration.TotalSeconds) {
+    [byte[]]$newBytes = @($currentWave.Data;$NewBytes)
+}
 
 $newWave = wave @waveSplat -PCM $NewBytes
 $newWave.Melody = $NewMelody

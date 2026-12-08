@@ -10,9 +10,9 @@ $allArgs = @($args)
 $allInput = $($input)
 
 foreach ($in in $allInput) {
-    $in -as [Wave.WaveFrequency]
+    $in -as [Wave.Frequency]
 }
 
 foreach ($in in $allArgs) {
-    $in -as [Wave.WaveFrequency]
+    $in -as [Wave.Frequency]
 }

@@ -341,7 +341,6 @@ filter switchState {
             $state.Frequency = 0
             $state.Duration = $tempo
             $state.BaseTempo = $BaseTempo
-
             $matchIndex | . timescale
         }
         # Notemoji rests take a similar format to notemoji time.
@@ -491,6 +490,7 @@ filter switchState {
             # Note that this only goes so far.
             # If you passed in "tell me about a4" to note,
             # we will still play the note a4.
+            $parsed = [Wave.Frequency]::new($state.Letter)
             
             # Get our friendly note
             $friendly = "$(
