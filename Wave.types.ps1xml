@@ -1015,7 +1015,7 @@ if (-not $time) { $time = $newWave.Duration }
 # This output a continous stream of samples,
 # but only when we invoke the wave method.
 
-$WaveForm = [Wave.Sound]::CircleSquareWave
+$WaveForm = [Wave.Sound]::CircleSquare
 
 # This means:
 # 1. We can have a _very_ fast audio object pipeline
@@ -1121,7 +1121,7 @@ if (-not $time) { $time = $newWave.Duration }
 # This output a continous stream of samples,
 # but only when we invoke the wave method.
 
-$WaveForm = [Wave.Sound]::CircleTriangleWave
+$WaveForm = [Wave.Sound]::CircleTriangle
 
 # This means:
 # 1. We can have a _very_ fast audio object pipeline
@@ -1227,7 +1227,7 @@ if (-not $time) { $time = $newWave.Duration }
 # This output a continous stream of samples,
 # but only when we invoke the wave method.
 
-$WaveForm = [Wave.Sound]::CosineWave
+$WaveForm = [Wave.Sound]::Cosine
 
 # This means:
 # 1. We can have a _very_ fast audio object pipeline
@@ -1347,7 +1347,7 @@ if (-not $time) { $time = $newWave.Duration }
 # This output a continous stream of samples,
 # but only when we invoke the wave method.
 
-$WaveForm = [Wave.Sound]::CosineSawWave
+$WaveForm = [Wave.Sound]::CosineSawtooth
 
 # This means:
 # 1. We can have a _very_ fast audio object pipeline
@@ -1454,7 +1454,7 @@ if (-not $time) { $time = $newWave.Duration }
 # This output a continous stream of samples,
 # but only when we invoke the wave method.
 
-$WaveForm = [Wave.Sound]::CosineSquareWave
+$WaveForm = [Wave.Sound]::CosineSquare
 
 # This means:
 # 1. We can have a _very_ fast audio object pipeline
@@ -1556,7 +1556,7 @@ if (-not $time) { $time = $newWave.Duration }
 # This output a continous stream of samples,
 # but only when we invoke the wave method.
 
-$WaveForm = [Wave.Sound]::CosineTriangleWave
+$WaveForm = [Wave.Sound]::CosineTriangle
 
 # This means:
 # 1. We can have a _very_ fast audio object pipeline
@@ -2320,7 +2320,7 @@ $waveFormat = $wave.WaveFormat
     # Scale our full sine wave by the volume
     # (because we want to be kind to our eardrums and speakers)
     [Wave.WaveMath]::Multiply(
-        [Wave.Sound]::SineWave(
+        [Wave.Sound]::Sine(
             $duration.TotalSeconds,
             [double[]]@($Frequency),
             $weights,
@@ -5475,7 +5475,7 @@ if (-not $time) { $time = $newWave.Duration }
 # This output a continous stream of samples,
 # but only when we invoke the wave method.
 
-$WaveForm = [Wave.Sound]::SquareWave
+$WaveForm = [Wave.Sound]::Square
 
 # This means:
 # 1. We can have a _very_ fast audio object pipeline
@@ -5586,7 +5586,7 @@ if (-not $time) { $time = $newWave.Duration }
 # This output a continous stream of samples,
 # but only when we invoke the wave method.
 
-$WaveForm = [Wave.Sound]::SquareCircleWave
+$WaveForm = [Wave.Sound]::SquareCircle
 
 # This means:
 # 1. We can have a _very_ fast audio object pipeline
@@ -6188,7 +6188,7 @@ if (-not $time) { $time = $newWave.Duration }
 # This output a continous stream of samples,
 # but only when we invoke the wave method.
 
-$WaveForm = [Wave.Sound]::SineWave
+$WaveForm = [Wave.Sound]::Sine
 
 # This means:
 # 1. We can have a _very_ fast audio object pipeline
@@ -6301,7 +6301,7 @@ if (-not $time) { $time = $newWave.Duration }
 # This output a continous stream of samples,
 # but only when we invoke the wave method.
 
-$WaveForm = [Wave.Sound]::TriangleWave
+$WaveForm = [Wave.Sound]::Triangle
 
 # This means:
 # 1. We can have a _very_ fast audio object pipeline
@@ -6408,7 +6408,7 @@ if (-not $time) { $time = $newWave.Duration }
 # This output a continous stream of samples,
 # but only when we invoke the wave method.
 
-$WaveForm = [Wave.Sound]::TriangleCircleWave
+$WaveForm = [Wave.Sound]::TriangleCircle
 
 # This means:
 # 1. We can have a _very_ fast audio object pipeline
