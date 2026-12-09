@@ -7,19 +7,14 @@ $exports = [Ordered]@{
 
 #endregion Prepare Exports
 #region Compilation
-$waveLinq = [PSCustomObject]@{PSTypeName='WaveLinq'}
-$waveDotNet = [PSCustomObject]@{PSTypeName='Wave.net'}
 try {
     $addTypeSplat = [Ordered]@{
-        TypeDefinition = @(            
-            $waveLinq.TypeDefinition
-
+        TypeDefinition = @(                        
             foreach ($source in Get-ChildItem -Path (
                 Join-Path $PSScriptRoot Wave.net
             ) -Filter *.cs.ps1) {
                 & $source
-            }
-                        
+            } 
         ) -join [Environment]::NewLine
     }
     if ($PSVersionTable.PSVersion.Major -lt 6.0) {

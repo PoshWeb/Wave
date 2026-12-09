@@ -149,6 +149,25 @@ This module is a modernized reference implementation for wave files and how to w
 
 If anything does not make sense or is not clearly explained, please reach out and file an issue.
 
+### Wave Basics
+
+You might have heard that sound is just waves.  That's true!
+
+.wav files are also just waves.
+
+They contain a minimal 44 byte header, and then the rest is all waves.
+
+If you want to get into the nitty gritty, 
+see the [Wave File Format](/Help/Wave-File-Format.md) breakdown.
+
+`.wav` data is just a series of these amplitudes, or the amount that moves up or down.
+
+Each reading is called a sample.
+
+We collect samples at a given rate per second.  This is called the `SampleRate`.
+
+CD quality audio has 44100 samples per second, or 44100 variations in amplitude
+
 ### Making Waves
 
 We can make waves in PowerShell, using nothing but notes.
@@ -230,26 +249,6 @@ wave volume 0.5 instrument @(
     ('D4E4C4C3G3' + '~') * 2
 ) play
 ~~~
-
-### Wave Basics
-
-You might have heard that sound is just waves.  That's true!
-
-.wav files are also just waves.
-
-They contain a minimal 44 byte header, and then the rest is all waves.
-
-If you want to get into the nitty gritty, 
-see the [Wave File Format](/Help/Wave-File-Format.md) breakdown.
-
-`.wav` data is just a series of these amplitudes, or the amount that moves up or down.
-
-Each reading is called a sample.
-
-We collect samples at a given rate per second.  This is called the `SampleRate`.
-
-CD quality audio has 44100 samples per second, or 44100 variations in amplitude
-
 '@
     } # End of PSData hashtable    
 
@@ -276,7 +275,8 @@ CD quality audio has 44100 samples per second, or 44100 variations in amplitude
         'Backmask any audio: `wave note cafe backmask play`'        
         'Wave can play a range of notes `wave note c3..c4 play`'
         'Wave can make sweeping sound effects `wave sweep 440 12 play`'
-        'WaveLinq is very helpful'
+        '`[Wave.Sound]` defines a sound'
+        '`[Wave.Sound]` has a lot of static members: `[Wave.Sound] | Get-Member -Static`'
         'Wave can make morse code `wave morsecode "sos" play`'
         'We can `.Sharpen()` or `.Flatten()` any frequency'
         'We can make waves with events:  `Register-EngineEvent -SourceIdentifier uhoh -Action { wave note ae play }; New-Event uhoh`'
