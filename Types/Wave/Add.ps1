@@ -66,9 +66,10 @@ $ChannelCount = $this.ChannelCount
 # This can be used to compute an offset
 $Offset = [Math]::Floor($start * $SampleRate * $ChannelCount)
 
-$this.Samples = [double[]][Wave.WaveSound]::Add(
+$this.Samples = [double[]][Wave.Sound]::Add(
     $current, 
     [int]$Offset,
     $Samples
 )
 return $this
+

@@ -23,13 +23,13 @@ $audioFormat =
 [byte[]]$NewData = @(
     if ($audioFormat -eq 1) {
         switch ($BitsPerSample) {
-            8 {[Wave.WaveSound]::EncodeByte($samples)}
-            16 {[Wave.WaveSound]::EncodeInt16($samples)}
-            32 {[Wave.WaveSound]::EncodeInt32($samples)}
+            8 {[Wave.Sound]::EncodeByte($samples)}
+            16 {[Wave.Sound]::EncodeInt16($samples)}
+            32 {[Wave.Sound]::EncodeInt32($samples)}
         }
     }
     elseif ($audioFormat -eq 3) {
-        [Wave.WaveSound]::EncodeFloat($samples)
+        [Wave.Sound]::EncodeFloat($samples)
     }       
 )
 
@@ -41,5 +41,6 @@ $this |
     Add-Member NoteProperty '#Samples' $samples -Force
 
 return $this
+
 
 

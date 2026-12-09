@@ -71,7 +71,7 @@ $waveFormat = $wave.WaveFormat
     # Scale our full sine wave by the volume
     # (because we want to be kind to our eardrums and speakers)
     [Wave.WaveMath]::Multiply(
-        [Wave.WaveSound]::SineWave(
+        [Wave.Sound]::SineWave(
             $duration.TotalSeconds,
             [double[]]@($Frequency),
             $weights,
@@ -97,3 +97,4 @@ else {
     }
     return wave @waveFormat -Samples $Samples
 }
+

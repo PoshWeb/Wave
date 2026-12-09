@@ -79,7 +79,7 @@ if (-not $time) { $time = $newWave.Duration }
 # This output a continous stream of samples,
 # but only when we invoke the wave method.
 
-$WaveForm = [Wave.WaveSound]::SineWave
+$WaveForm = [Wave.Sound]::SineWave
 
 # This means:
 # 1. We can have a _very_ fast audio object pipeline
@@ -90,8 +90,8 @@ $WaveForm = [Wave.WaveSound]::SineWave
 return $newWave.Add(
     [double[]]@(
         # a fading enveloping
-        [Wave.WaveSound]::FadeOut(
-            [Wave.WaveSound]::Envelope(
+        [Wave.Sound]::FadeOut(
+            [Wave.Sound]::Envelope(
                 # containing our wave
                 $WaveForm.Invoke(
                     $Duration.TotalSeconds, # for our duration,
@@ -108,4 +108,5 @@ return $newWave.Add(
         )
     ), $time # and add it at the specified time.
 )
+
 

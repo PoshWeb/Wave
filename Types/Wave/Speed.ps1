@@ -47,7 +47,8 @@ if ($speed -eq 1) { return $newWave }
 
 $waveFormat = $newWave.WaveFormat
 $speedChange = wave @waveFormat -Samples @(
-    [Wave.WaveSound]::Speed([double[]]$newWave.Samples, $Speed)
+    [Wave.Sound]::Speed([double[]]$newWave.Samples, $Speed)
 )
 $speedChange.Metadata = $newWave.Metadata
 return $speedChange
+
