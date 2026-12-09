@@ -16,7 +16,7 @@
     If the input is a `[double[]]` of samples and there are `-Samples`,
     this will mix the two samples together.
 
-    If the input was already an `audio/wav` 
+    If the input was already an `audio/wav`
     it will operate on the current wave.
 
     If the input was a `[IO.FileInfo]` with the `.wav` extension,
@@ -296,13 +296,15 @@ if ($allInput.Length) {
         # our input is now our samples
         $samples = $inputSamples
     }
-    # If we have input samples and samples
+    # If we have piped input samples and samples is an array
     elseif ($inputSamples -and $Samples) {
         # we can mix them together
         for ($mixIndex = 0 ; $mixIndex -lt $Samples.Count; $mixIndex++) {
-            # just add our input to our samples
-            $samples[$mixIndex] +=
-                $inputSamples[$mixIndex % $inputSamples.Length]
+            # average our input and the samples
+            $samples[$mixIndex] = (
+                $samples[$mixIndex] +
+                    $inputSamples[$mixIndex % $inputSamples.Length]
+            ) / 2
         }
     } else {
         # Walk over each input
@@ -579,13 +581,13 @@ if ($samples -and -not $PCM) {
     $PCM = 
         if ($audioFormat -eq 1) {            
             switch ($BitsPerSample) {
-                8 {[Wave.WaveLinq]::EncodeByte($Samples)}
-                16 {[Wave.WaveLinq]::EncodeInt16($Samples)}
-                32 {[Wave.WaveLinq]::EncodeInt32($Samples)}
+                8 {[Wave.WaveSound]::EncodeByte($Samples)}
+                16 {[Wave.WaveSound]::EncodeInt16($Samples)}
+                32 {[Wave.WaveSound]::EncodeInt32($Samples)}
             }
         }
         elseif ($audioFormat -eq 3) {
-            [Wave.WaveLinq]::EncodeFloat($Samples)
+            [Wave.WaveSound]::EncodeFloat($Samples)
         }
      
     if ($samples.Length -gt 256kb) {

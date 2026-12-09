@@ -47,6 +47,12 @@ $Time,
 # all remaining frequencies will be half of the previous weight.
 [double[]]$Weights = @(1.0),
 
+# Custom Envelope
+# We can customize the output with an envelope
+# This multiplies every sample by a sequence of numbers,
+# allowing us to change the amplitude and the frequency.
+[double[]]$Envelope = @(1.0),
+
 # The sample rate.
 # Will default to the `.SampleRate` of `$this` wave.
 # If there is no `$this` wave, will default to 44100
@@ -69,11 +75,11 @@ if (-not $newWave) { $newWave = wave }
 # If we don't have the time, add to the end.
 if (-not $time) { $time = $newWave.Duration }
 
-# We want to use WaveLinq for performance.
+# We want to use WaveSound for performance.
 # This output a continous stream of samples,
 # but only when we invoke the wave method.
 
-$WaveForm = [Wave.WaveLinq]::SineWave
+$WaveForm = [Wave.WaveSound]::SineWave
 
 # This means:
 # 1. We can have a _very_ fast audio object pipeline
@@ -84,17 +90,22 @@ $WaveForm = [Wave.WaveLinq]::SineWave
 return $newWave.Add(
     [double[]]@(
         # a fading enveloping
-        [Wave.WaveLinq]::FadeOut(
-            # containing our wave
-            $WaveForm.Invoke(
-                $Duration.TotalSeconds, # for our duration,
-                ($Frequency -as [double[]]), # at our frequencies,
-                $Weights, # with our weights,                
-                [uint32](
-                    $SampleRate * $channelCount # at our samples per second.                    
-                )
+        [Wave.WaveSound]::FadeOut(
+            [Wave.WaveSound]::Envelope(
+                # containing our wave
+                $WaveForm.Invoke(
+                    $Duration.TotalSeconds, # for our duration,
+                    ($Frequency -as [double[]]), # at our frequencies,
+                    $Weights, # with our weights,                
+                    [uint32](
+                        $SampleRate * $channelCount # at our samples per second.
+                    )
+                ),
+                $Envelope,
+                1
             ),
         $volume # We scale the whole thing to our volume
         )
     ), $time # and add it at the specified time.
 )
+

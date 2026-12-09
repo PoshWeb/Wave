@@ -243,7 +243,7 @@ if (
 ) {
     # A Normal fade out envelope        
     return wave @waveFormat -Samples $(
-        [Wave.WaveLinq]::FadeOut($samples, 1)
+        [Wave.WaveSound]::FadeOut($samples, 1)
     )
 }
 elseif (
@@ -277,3 +277,4 @@ else {
     Write-Warning "Unrecognized function type : $function"
     return $this
 }
+

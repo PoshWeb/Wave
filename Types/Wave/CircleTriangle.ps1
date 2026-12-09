@@ -67,11 +67,11 @@ if (-not $newWave) { $newWave = wave }
 # If we don't have the time, add to the end.
 if (-not $time) { $time = $newWave.Duration }
 
-# We want to use WaveLinq for performance.
+# We want to use WaveSound for performance.
 # This output a continous stream of samples,
 # but only when we invoke the wave method.
 
-$WaveForm = [Wave.WaveLinq]::CircleTriangleWave
+$WaveForm = [Wave.WaveSound]::CircleTriangleWave
 
 # This means:
 # 1. We can have a _very_ fast audio object pipeline
@@ -82,7 +82,7 @@ $WaveForm = [Wave.WaveLinq]::CircleTriangleWave
 return $newWave.Add(
     [double[]]@(
         # a fading enveloping
-        [Wave.WaveLinq]::FadeOut(
+        [Wave.WaveSound]::FadeOut(
             # containing our wave
             $WaveForm.Invoke(
                 $Duration.TotalSeconds, # for our duration,
@@ -96,3 +96,4 @@ return $newWave.Add(
         )
     ), $time # and add it at the specified time.
 )
+

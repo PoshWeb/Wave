@@ -28,16 +28,16 @@ if (-not $audioFormat) { $audioFormat = 1 }
 [byte[]]$PCM = $this.'#data'
 [double[]]$Samples =
     if ($audioFormat -eq 3) {
-        [Wave.WaveLinq]::DecodeFloat($PCM)
+        [Wave.WaveSound]::DecodeFloat($PCM)
     } elseif ($audioFormat -eq 1) {
         if ($bitsPerSample -eq 8) {
-            [Wave.WaveLinq]::DecodeByte($PCM)
+            [Wave.WaveSound]::DecodeByte($PCM)
         }
         elseif ($bitsPerSample -eq 16) {
-            [Wave.WaveLinq]::DecodeInt16($PCM)
+            [Wave.WaveSound]::DecodeInt16($PCM)
         }
         elseif ($bitsPerSample -eq 32) {            
-            [Wave.WaveLinq]::DecodeInt32($PCM)
+            [Wave.WaveSound]::DecodeInt32($PCM)
         }
     }
 
@@ -45,3 +45,4 @@ $this | Add-Member NoteProperty '#samples' $samples -Force
 # Use the comma operator to return a list containin the data, 
 # so that it unrolls to the data itself (rather than tries to stream the bytes)
 return ,$this.'#samples'
+
