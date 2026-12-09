@@ -79,7 +79,7 @@ if (-not $time) { $time = $newWave.Duration }
 # This output a continous stream of samples,
 # but only when we invoke the wave method.
 
-$WaveForm = [Wave.Sound]::SineWave
+$WaveForm = [Wave.Sound]::Sine
 
 # This means:
 # 1. We can have a _very_ fast audio object pipeline
