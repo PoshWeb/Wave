@@ -581,13 +581,13 @@ if ($samples -and -not $PCM) {
     $PCM = 
         if ($audioFormat -eq 1) {            
             switch ($BitsPerSample) {
-                8 {[Wave.WaveSound]::EncodeByte($Samples)}
-                16 {[Wave.WaveSound]::EncodeInt16($Samples)}
-                32 {[Wave.WaveSound]::EncodeInt32($Samples)}
+                8 {[Wave.Sound]::EncodeByte($Samples)}
+                16 {[Wave.Sound]::EncodeInt16($Samples)}
+                32 {[Wave.Sound]::EncodeInt32($Samples)}
             }
         }
         elseif ($audioFormat -eq 3) {
-            [Wave.WaveSound]::EncodeFloat($Samples)
+            [Wave.Sound]::EncodeFloat($Samples)
         }
      
     if ($samples.Length -gt 256kb) {
