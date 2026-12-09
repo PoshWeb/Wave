@@ -523,12 +523,13 @@ $ChannelCount = $this.ChannelCount
 # This can be used to compute an offset
 $Offset = [Math]::Floor($start * $SampleRate * $ChannelCount)
 
-$this.Samples = [double[]][Wave.WaveLinq]::Add(
+$this.Samples = [double[]][Wave.WaveSound]::Add(
     $current, 
     [int]$Offset,
     $Samples
 )
 return $this
+
                     </Script>
       </ScriptMethod>
       <ScriptMethod>
@@ -1009,11 +1010,11 @@ if (-not $newWave) { $newWave = wave }
 # If we don't have the time, add to the end.
 if (-not $time) { $time = $newWave.Duration }
 
-# We want to use WaveLinq for performance.
+# We want to use WaveSound for performance.
 # This output a continous stream of samples,
 # but only when we invoke the wave method.
 
-$WaveForm = [Wave.WaveLinq]::CircleSquareWave
+$WaveForm = [Wave.WaveSound]::CircleSquareWave
 
 # This means:
 # 1. We can have a _very_ fast audio object pipeline
@@ -1024,7 +1025,7 @@ $WaveForm = [Wave.WaveLinq]::CircleSquareWave
 return $newWave.Add(
     [double[]]@(
         # a fading enveloping
-        [Wave.WaveLinq]::FadeOut(
+        [Wave.WaveSound]::FadeOut(
             # containing our wave
             $WaveForm.Invoke(
                 $Duration.TotalSeconds, # for our duration,
@@ -1038,6 +1039,7 @@ return $newWave.Add(
         )
     ), $time # and add it at the specified time.
 )
+
 
                     </Script>
       </ScriptMethod>
@@ -1113,11 +1115,11 @@ if (-not $newWave) { $newWave = wave }
 # If we don't have the time, add to the end.
 if (-not $time) { $time = $newWave.Duration }
 
-# We want to use WaveLinq for performance.
+# We want to use WaveSound for performance.
 # This output a continous stream of samples,
 # but only when we invoke the wave method.
 
-$WaveForm = [Wave.WaveLinq]::CircleTriangleWave
+$WaveForm = [Wave.WaveSound]::CircleTriangleWave
 
 # This means:
 # 1. We can have a _very_ fast audio object pipeline
@@ -1128,7 +1130,7 @@ $WaveForm = [Wave.WaveLinq]::CircleTriangleWave
 return $newWave.Add(
     [double[]]@(
         # a fading enveloping
-        [Wave.WaveLinq]::FadeOut(
+        [Wave.WaveSound]::FadeOut(
             # containing our wave
             $WaveForm.Invoke(
                 $Duration.TotalSeconds, # for our duration,
@@ -1142,6 +1144,7 @@ return $newWave.Add(
         )
     ), $time # and add it at the specified time.
 )
+
 
                     </Script>
       </ScriptMethod>
@@ -1217,11 +1220,11 @@ if (-not $newWave) { $newWave = wave }
 # If we don't have the time, add to the end.
 if (-not $time) { $time = $newWave.Duration }
 
-# We want to use WaveLinq for performance.
+# We want to use WaveSound for performance.
 # This output a continous stream of samples,
 # but only when we invoke the wave method.
 
-$WaveForm = [Wave.WaveLinq]::CosineWave
+$WaveForm = [Wave.WaveSound]::CosineWave
 
 # This means:
 # 1. We can have a _very_ fast audio object pipeline
@@ -1232,7 +1235,7 @@ $WaveForm = [Wave.WaveLinq]::CosineWave
 return $newWave.Add(
     [double[]]@(
         # a fading enveloping
-        [Wave.WaveLinq]::FadeOut(
+        [Wave.WaveSound]::FadeOut(
             # containing our wave
             $WaveForm.Invoke(
                 $Duration.TotalSeconds, # for our duration,
@@ -1246,6 +1249,7 @@ return $newWave.Add(
         )
     ), $time # and add it at the specified time.
 )
+
 
                     </Script>
       </ScriptMethod>
@@ -1335,11 +1339,11 @@ if (-not $newWave) { $newWave = wave }
 # If we don't have the time, add to the end.
 if (-not $time) { $time = $newWave.Duration }
 
-# We want to use WaveLinq for performance.
+# We want to use WaveSound for performance.
 # This output a continous stream of samples,
 # but only when we invoke the wave method.
 
-$WaveForm = [Wave.WaveLinq]::CosineSawWave
+$WaveForm = [Wave.WaveSound]::CosineSawWave
 
 # This means:
 # 1. We can have a _very_ fast audio object pipeline
@@ -1350,7 +1354,7 @@ $WaveForm = [Wave.WaveLinq]::CosineSawWave
 return $newWave.Add(
     [double[]]@(
         # a fading enveloping
-        [Wave.WaveLinq]::FadeOut(
+        [Wave.WaveSound]::FadeOut(
             # containing our wave
             $WaveForm.Invoke(
                 $Duration.TotalSeconds, # for our duration,
@@ -1364,6 +1368,7 @@ return $newWave.Add(
         )
     ), $time # and add it at the specified time.
 )
+
 
                     </Script>
       </ScriptMethod>
@@ -1440,11 +1445,11 @@ if (-not $newWave) { $newWave = wave }
 # If we don't have the time, add to the end.
 if (-not $time) { $time = $newWave.Duration }
 
-# We want to use WaveLinq for performance.
+# We want to use WaveSound for performance.
 # This output a continous stream of samples,
 # but only when we invoke the wave method.
 
-$WaveForm = [Wave.WaveLinq]::CosineSquareWave
+$WaveForm = [Wave.WaveSound]::CosineSquareWave
 
 # This means:
 # 1. We can have a _very_ fast audio object pipeline
@@ -1455,7 +1460,7 @@ $WaveForm = [Wave.WaveLinq]::CosineSquareWave
 return $newWave.Add(
     [double[]]@(
         # a fading enveloping
-        [Wave.WaveLinq]::FadeOut(
+        [Wave.WaveSound]::FadeOut(
             # containing our wave
             $WaveForm.Invoke(
                 $Duration.TotalSeconds, # for our duration,
@@ -1469,6 +1474,7 @@ return $newWave.Add(
         )
     ), $time # and add it at the specified time.
 )
+
 
                     </Script>
       </ScriptMethod>
@@ -1540,11 +1546,11 @@ if (-not $newWave) { $newWave = wave }
 # If we don't have the time, add to the end.
 if (-not $time) { $time = $newWave.Duration }
 
-# We want to use WaveLinq for performance.
+# We want to use WaveSound for performance.
 # This output a continous stream of samples,
 # but only when we invoke the wave method.
 
-$WaveForm = [Wave.WaveLinq]::CosineTriangleWave
+$WaveForm = [Wave.WaveSound]::CosineTriangleWave
 
 # This means:
 # 1. We can have a _very_ fast audio object pipeline
@@ -1555,7 +1561,7 @@ $WaveForm = [Wave.WaveLinq]::CosineTriangleWave
 return $newWave.Add(
     [double[]]@(
         # a fading enveloping
-        [Wave.WaveLinq]::FadeOut(
+        [Wave.WaveSound]::FadeOut(
             # containing our wave
             $WaveForm.Invoke(
                 $Duration.TotalSeconds, # for our duration,
@@ -1569,6 +1575,7 @@ return $newWave.Add(
         )
     ), $time # and add it at the specified time.
 )
+
 
                     </Script>
       </ScriptMethod>
@@ -2191,7 +2198,7 @@ if (
 ) {
     # A Normal fade out envelope        
     return wave @waveFormat -Samples $(
-        [Wave.WaveLinq]::FadeOut($samples, 1)
+        [Wave.WaveSound]::FadeOut($samples, 1)
     )
 }
 elseif (
@@ -2225,6 +2232,7 @@ else {
     Write-Warning "Unrecognized function type : $function"
     return $this
 }
+
 
                     </Script>
       </ScriptMethod>
@@ -2304,7 +2312,7 @@ $waveFormat = $wave.WaveFormat
     # Scale our full sine wave by the volume
     # (because we want to be kind to our eardrums and speakers)
     [Wave.WaveMath]::Multiply(
-        [Wave.WaveLinq]::SineWave(
+        [Wave.WaveSound]::SineWave(
             $duration.TotalSeconds,
             [double[]]@($Frequency),
             $weights,
@@ -2330,6 +2338,7 @@ else {
     }
     return wave @waveFormat -Samples $Samples
 }
+
                     </Script>
       </ScriptMethod>
       <ScriptMethod>
@@ -4634,11 +4643,11 @@ if (-not $newWave) { $newWave = wave }
 # If we don't have the time, add to the end.
 if (-not $time) { $time = $newWave.Duration }
 
-# We want to use WaveLinq for performance.
+# We want to use WaveSound for performance.
 # This output a continous stream of samples,
 # but only when we invoke the wave method.
 
-$WaveForm = [Wave.WaveLinq]::SawWave
+$WaveForm = [Wave.WaveSound]::SawWave
 
 # This means:
 # 1. We can have a _very_ fast audio object pipeline
@@ -4649,7 +4658,7 @@ $WaveForm = [Wave.WaveLinq]::SawWave
 return $newWave.Add(
     [double[]]@(
         # a fading enveloping
-        [Wave.WaveLinq]::FadeOut(
+        [Wave.WaveSound]::FadeOut(
             # containing our wave
             $WaveForm.Invoke(
                 $Duration.TotalSeconds, # for our duration,
@@ -4663,6 +4672,7 @@ return $newWave.Add(
         )
     ), $time # and add it at the specified time.
 )
+
 
                     </Script>
       </ScriptMethod>
@@ -5368,10 +5378,11 @@ if ($speed -eq 1) { return $newWave }
 
 $waveFormat = $newWave.WaveFormat
 $speedChange = wave @waveFormat -Samples @(
-    [Wave.WaveLinq]::Speed([double[]]$newWave.Samples, $Speed)
+    [Wave.WaveSound]::Speed([double[]]$newWave.Samples, $Speed)
 )
 $speedChange.Metadata = $newWave.Metadata
 return $speedChange
+
                     </Script>
       </ScriptMethod>
       <ScriptMethod>
@@ -5449,11 +5460,11 @@ if (-not $newWave) { $newWave = wave }
 # If we don't have the time, add to the end.
 if (-not $time) { $time = $newWave.Duration }
 
-# We want to use WaveLinq for performance.
+# We want to use WaveSound for performance.
 # This output a continous stream of samples,
 # but only when we invoke the wave method.
 
-$WaveForm = [Wave.WaveLinq]::SquareWave
+$WaveForm = [Wave.WaveSound]::SquareWave
 
 # This means:
 # 1. We can have a _very_ fast audio object pipeline
@@ -5464,7 +5475,7 @@ $WaveForm = [Wave.WaveLinq]::SquareWave
 return $newWave.Add(
     [double[]]@(
         # a fading enveloping
-        [Wave.WaveLinq]::FadeOut(
+        [Wave.WaveSound]::FadeOut(
             # containing our wave
             $WaveForm.Invoke(
                 $Duration.TotalSeconds, # for our duration,
@@ -5478,6 +5489,7 @@ return $newWave.Add(
         )
     ), $time # and add it at the specified time.
 )
+
                     </Script>
       </ScriptMethod>
       <ScriptMethod>
@@ -5558,11 +5570,11 @@ if (-not $newWave) { $newWave = wave }
 # If we don't have the time, add to the end.
 if (-not $time) { $time = $newWave.Duration }
 
-# We want to use WaveLinq for performance.
+# We want to use WaveSound for performance.
 # This output a continous stream of samples,
 # but only when we invoke the wave method.
 
-$WaveForm = [Wave.WaveLinq]::SquareCircleWave
+$WaveForm = [Wave.WaveSound]::SquareCircleWave
 
 # This means:
 # 1. We can have a _very_ fast audio object pipeline
@@ -5573,7 +5585,7 @@ $WaveForm = [Wave.WaveLinq]::SquareCircleWave
 return $newWave.Add(
     [double[]]@(
         # a fading enveloping
-        [Wave.WaveLinq]::FadeOut(
+        [Wave.WaveSound]::FadeOut(
             # containing our wave
             $WaveForm.Invoke(
                 $Duration.TotalSeconds, # for our duration,
@@ -5587,6 +5599,7 @@ return $newWave.Add(
         )
     ), $time # and add it at the specified time.
 )
+
                     </Script>
       </ScriptMethod>
       <ScriptMethod>
@@ -5718,12 +5731,13 @@ $ChannelCount = $this.ChannelCount
 # This can be used to compute an offset
 $Offset = [Math]::Floor($start * $SampleRate * $ChannelCount)
 
-$this.Samples = [double[]][Wave.WaveLinq]::Subtract(
+$this.Samples = [double[]][Wave.WaveSound]::Subtract(
     $current, 
     [int]$Offset,
     $Samples
 )
 return $this
+
 
                     </Script>
       </ScriptMethod>
@@ -6128,6 +6142,12 @@ $Time,
 # all remaining frequencies will be half of the previous weight.
 [double[]]$Weights = @(1.0),
 
+# Custom Envelope
+# We can customize the output with an envelope
+# This multiplies every sample by a sequence of numbers,
+# allowing us to change the amplitude and the frequency.
+[double[]]$Envelope = @(1.0),
+
 # The sample rate.
 # Will default to the `.SampleRate` of `$this` wave.
 # If there is no `$this` wave, will default to 44100
@@ -6150,11 +6170,11 @@ if (-not $newWave) { $newWave = wave }
 # If we don't have the time, add to the end.
 if (-not $time) { $time = $newWave.Duration }
 
-# We want to use WaveLinq for performance.
+# We want to use WaveSound for performance.
 # This output a continous stream of samples,
 # but only when we invoke the wave method.
 
-$WaveForm = [Wave.WaveLinq]::SineWave
+$WaveForm = [Wave.WaveSound]::SineWave
 
 # This means:
 # 1. We can have a _very_ fast audio object pipeline
@@ -6165,20 +6185,25 @@ $WaveForm = [Wave.WaveLinq]::SineWave
 return $newWave.Add(
     [double[]]@(
         # a fading enveloping
-        [Wave.WaveLinq]::FadeOut(
-            # containing our wave
-            $WaveForm.Invoke(
-                $Duration.TotalSeconds, # for our duration,
-                ($Frequency -as [double[]]), # at our frequencies,
-                $Weights, # with our weights,                
-                [uint32](
-                    $SampleRate * $channelCount # at our samples per second.                    
-                )
+        [Wave.WaveSound]::FadeOut(
+            [Wave.WaveSound]::Envelope(
+                # containing our wave
+                $WaveForm.Invoke(
+                    $Duration.TotalSeconds, # for our duration,
+                    ($Frequency -as [double[]]), # at our frequencies,
+                    $Weights, # with our weights,                
+                    [uint32](
+                        $SampleRate * $channelCount # at our samples per second.
+                    )
+                ),
+                $Envelope,
+                1
             ),
         $volume # We scale the whole thing to our volume
         )
     ), $time # and add it at the specified time.
 )
+
 
                     </Script>
       </ScriptMethod>
@@ -6257,11 +6282,11 @@ if (-not $newWave) { $newWave = wave }
 # If we don't have the time, add to the end.
 if (-not $time) { $time = $newWave.Duration }
 
-# We want to use WaveLinq for performance.
+# We want to use WaveSound for performance.
 # This output a continous stream of samples,
 # but only when we invoke the wave method.
 
-$WaveForm = [Wave.WaveLinq]::TriangleWave
+$WaveForm = [Wave.WaveSound]::TriangleWave
 
 # This means:
 # 1. We can have a _very_ fast audio object pipeline
@@ -6272,7 +6297,7 @@ $WaveForm = [Wave.WaveLinq]::TriangleWave
 return $newWave.Add(
     [double[]]@(
         # a fading enveloping
-        [Wave.WaveLinq]::FadeOut(
+        [Wave.WaveSound]::FadeOut(
             # containing our wave
             $WaveForm.Invoke(
                 $Duration.TotalSeconds, # for our duration,
@@ -6286,6 +6311,7 @@ return $newWave.Add(
         )
     ), $time # and add it at the specified time.
 )
+
 
                     </Script>
       </ScriptMethod>
@@ -6362,11 +6388,11 @@ if (-not $newWave) { $newWave = wave }
 # If we don't have the time, add to the end.
 if (-not $time) { $time = $newWave.Duration }
 
-# We want to use WaveLinq for performance.
+# We want to use WaveSound for performance.
 # This output a continous stream of samples,
 # but only when we invoke the wave method.
 
-$WaveForm = [Wave.WaveLinq]::TriangleCircleWave
+$WaveForm = [Wave.WaveSound]::TriangleCircleWave
 
 # This means:
 # 1. We can have a _very_ fast audio object pipeline
@@ -6377,7 +6403,7 @@ $WaveForm = [Wave.WaveLinq]::TriangleCircleWave
 return $newWave.Add(
     [double[]]@(
         # a fading enveloping
-        [Wave.WaveLinq]::FadeOut(
+        [Wave.WaveSound]::FadeOut(
             # containing our wave
             $WaveForm.Invoke(
                 $Duration.TotalSeconds, # for our duration,
@@ -6391,6 +6417,7 @@ return $newWave.Add(
         )
     ), $time # and add it at the specified time.
 )
+
 
                     </Script>
       </ScriptMethod>
@@ -8351,16 +8378,16 @@ if (-not $audioFormat) { $audioFormat = 1 }
 [byte[]]$PCM = $this.'#data'
 [double[]]$Samples =
     if ($audioFormat -eq 3) {
-        [Wave.WaveLinq]::DecodeFloat($PCM)
+        [Wave.WaveSound]::DecodeFloat($PCM)
     } elseif ($audioFormat -eq 1) {
         if ($bitsPerSample -eq 8) {
-            [Wave.WaveLinq]::DecodeByte($PCM)
+            [Wave.WaveSound]::DecodeByte($PCM)
         }
         elseif ($bitsPerSample -eq 16) {
-            [Wave.WaveLinq]::DecodeInt16($PCM)
+            [Wave.WaveSound]::DecodeInt16($PCM)
         }
         elseif ($bitsPerSample -eq 32) {            
-            [Wave.WaveLinq]::DecodeInt32($PCM)
+            [Wave.WaveSound]::DecodeInt32($PCM)
         }
     }
 
@@ -8368,6 +8395,7 @@ $this | Add-Member NoteProperty '#samples' $samples -Force
 # Use the comma operator to return a list containin the data, 
 # so that it unrolls to the data itself (rather than tries to stream the bytes)
 return ,$this.'#samples'
+
 
                     </GetScriptBlock>
         <SetScriptBlock>
@@ -8396,13 +8424,13 @@ $audioFormat =
 [byte[]]$NewData = @(
     if ($audioFormat -eq 1) {
         switch ($BitsPerSample) {
-            8 {[Wave.WaveLinq]::EncodeByte($samples)}
-            16 {[Wave.WaveLinq]::EncodeInt16($samples)}
-            32 {[Wave.WaveLinq]::EncodeInt32($samples)}
+            8 {[Wave.WaveSound]::EncodeByte($samples)}
+            16 {[Wave.WaveSound]::EncodeInt16($samples)}
+            32 {[Wave.WaveSound]::EncodeInt32($samples)}
         }
     }
     elseif ($audioFormat -eq 3) {
-        [Wave.WaveLinq]::EncodeFloat($samples)
+        [Wave.WaveSound]::EncodeFloat($samples)
     }       
 )
 
@@ -8414,6 +8442,7 @@ $this |
     Add-Member NoteProperty '#Samples' $samples -Force
 
 return $this
+
 
 
                     </SetScriptBlock>
