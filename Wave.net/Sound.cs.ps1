@@ -38,8 +38,8 @@
         [Wave.Sound]::Sine(220, 0.5, 0.42, 1)
         [Wave.Sound]::Sine(440, 0.5, 0.42, 1)
 
-        [Wave.Sound]::Sine(440, 0.5, 0.42, 1, [Math]::PI/4)
-        [Wave.Sound]::Sine(220, 0.5, 0.42, 1, [Math]::PI/4)
+        [Wave.Sound]::Sine(440, 0.5, 0.42, 1, [Math]::PI/4, 2)
+        [Wave.Sound]::Sine(220, 0.5, 0.42, 1, [Math]::PI/4, 2)
 
     ) | wave play
 
@@ -951,7 +951,7 @@ foreach ($waveType in $waveForms.Keys) {
         double total = ((double)sampleCount + phase) * step;
         double ft;
         for (double sampleNumber = phase; 
-            Math.Abs(sampleNumber) < Math.Abs(total)             
+            Math.Abs(sampleNumber) < Math.Abs(total);
             sampleNumber+=step
         ) {
             double sample = 0;
