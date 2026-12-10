@@ -80,7 +80,9 @@ $Namespace = 'Wave',
 [string[]]
 $Using = @(
     'System'
+    'System.Collections'
     'System.Collections.Generic'
+    'System.Collections.Specialized'
     'System.Management.Automation'
 ),
 
@@ -167,15 +169,69 @@ $Inherit = @(
 
 # Any properties
 [string[]]$Property = @(
-@"
+    function parameter(
+        [string]$Name, 
+        [string]$Type = 'string', 
+        [string]$Get, 
+        [string]$Set, 
+        [string[]]$Alias, 
+        [string]$Default,
+        [string[]]$Invalidate
+    ) {
+
+        $inner = '_' + 
+            $name.Substring(0,1).ToLower() +
+            $name.Substring(1);
+
+        $Body = @(
+            if (-not $Get) { "get { return $inner; }"}
+            else {"get { $get }"}
+            if (-not $set) {
+                "set { $inner = value; $(
+                    if ($Invalidate) {foreach ($invalid in $invalidate) {
+                        "$invalid = null;"
+                    }}
+                ) }"
+            }
+            else {"set { $Set }"}
+        )
+
+        @(
+        "$Type $inner$(if ($Default) { " = $Default"});"
+        "[Parameter(ValueFromPipelineByPropertyName=true)]"
+        if ($Alias) { "[Alias(`"$($alias -join '", "')`")]"}
+        "public $Type $Name { $Body }"
+        ) -join [Environment]::NewLine
+    }
+
+
+    $dirty = @{Invalidate='_samples'}
+
+    parameter AudioFormat UInt16 -Alias 'AF'
+
+    parameter ChannelCount UInt16 -Alias 'CC', 'Channels'
+
+    parameter SampleRate UInt32 -Alias 'SR','Rate'
+
+    parameter BytesPerSecond UInt32 -Alias 'BPS'
+
+    parameter BlockSize UInt16 -Alias 'BS'
+
+    parameter BitsPerSample UInt16 -Alias 'BPS'
+
     
+    
+
+@"
+        
+
 "@    
-
-
-    "public UInt16 AudioFormat { get; set; }"
-    "public UInt16 ChannelCount { get; set; }"
-    "public uint SampleRate { get; set; }"
-    "public uint BytesPerSecond { get; set; }"
+    # "public UInt16 AudioFormat { get; set; }"
+    # "public UInt16 ChannelCount { get; set; }"
+    # "public uint SampleRate { get; set; }"
+    # "public uint BytesPerSecond { get; set; }"
+    # "public UInt16 BlockSize { get; set; }"
+    # "public UInt16 BitsPerSample { get; set; }"
 
     "public double PlayRate { 
         get {
@@ -186,8 +242,7 @@ $Inherit = @(
         }
     }"
 
-    "public UInt16 BlockSize { get; set; }"
-    "public UInt16 BitsPerSample { get; set; }"
+    
 
     "public TimeSpan Duration {
         get {
@@ -225,20 +280,57 @@ $Inherit = @(
             _pcm = value;
             _samples = Decode(_pcm);
         }
-    }" 
-
-    "public double this[long index] {
-        get
-        {        
+    }"
+    
+@"
+OrderedDictionary _metadata = new OrderedDictionary(StringComparer.OrdinalIgnoreCase);
+public IDictionary Metadata {
+    get {
+        // Returning the instance, which allows `.Clear` and direct operations.
+        return _metadata;
+    }
+    set {
+        // Setting a value should not clear metadata
+        foreach (var key in value.Keys) {
+            // but sending a null key should clear a property.
+            if (value[key] == null) {
+                _metadata.Remove(key);
+            }
+            // If the metadata does not have the key
+            if (! _metadata.Contains(key)) {
+                _metadata[key] = value[key]; // insert the value;
+            }
+            else {
+                // Otherwise, create a list
+                if (_metadata[key] is IList) {
+                    // and add the new value
+                    ((IList)_metadata[key]).Add(value[key]);
+                } else {
+                    // Then make a bucket
+                    List<object> bucket = new List<object>();
+                    // and add the existing item
+                    bucket.Add(_metadata[key]);
+                    // and the new value.
+                    bucket.Add(value[key]);
+                    // and put the bucket in the dictionary.
+                    _metadata[key] = bucket;                        
+                }
+            }
+        }
+    }
+}
+"@
+    
+    @"
+    public double this[long index] { 
+        get {
             if (this.PCM == null) { return 0; }            
             if (this.BlockSize == 0) { return 0;}
-
             int blockCount = this.PCM.Length / this.BlockSize;
-            
             double remainder = (double)index % blockCount;
             int offset = (int)Math.Floor(remainder * this.BlockSize);
 
-            if (this.AudioFormat == 3) {            
+            if (this.AudioFormat == 3) {
                 return (double)BitConverter.ToSingle(this.PCM, offset);
             }
             else if (this.AudioFormat == 1) {
@@ -254,20 +346,16 @@ $Inherit = @(
                     int sample32 = BitConverter.ToInt32(this.PCM, offset);
                     return ((double)sample32/Int32.MaxValue);
                 }
+                else {
+                    return 0;
+                }
+            } else {
+                return 0; 
             }
-            return 0;
-        }
-    }"
-
-@"
-    public double this[double time] {
-        get {
-            if (this.PCM == null) { return 0; }            
-            if (this.BlockSize == 0) { return 0;}
-            return time;
         }
     }
 "@
+
     # "public object WaveData { get; set; }"
 ),
 
