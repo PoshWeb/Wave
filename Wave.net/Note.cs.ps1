@@ -50,8 +50,7 @@ $Modifier = 'public',
         this.Duration = duration;
     }"
 
-@"
-    
+@"    
     public $ClassName(IDictionary dictionary) {
         this.Parameters = dictionary;
     }
@@ -68,7 +67,8 @@ $Modifier = 'public',
         [string]$Set, 
         [string[]]$Alias, 
         [string]$Default,
-        [string[]]$Invalidate
+        [string[]]$Invalidate,
+        [string]$Summary
     ) {
 
 $inner = '_' + 
@@ -89,6 +89,15 @@ $Body = @(
 )
 
 @(
+if ($Summary) {
+    '/// ' +(@(
+        "<summary>"
+        $Summary
+        "</summary>"
+    ) -split '(?>\r\n|\n)' -join (
+        [Environment]::NewLine + '/// '
+    ))
+}
 "$Type $inner$(if ($Default) { " = $Default"});"
 "[Parameter(ValueFromPipelineByPropertyName=true)]"
 if ($Alias) { "[Alias(`"$($alias -join '", "')`")]"}
@@ -99,28 +108,62 @@ if ($Alias) { "[Alias(`"$($alias -join '", "')`")]"}
 
     $dirty = @{Invalidate='_samples'}
 
-    parameter Frequency Frequency @dirty -Alias 'F' -Default '(Frequency)0.0'
+    parameter Frequency Frequency @dirty -Alias 'F' -Default '(Frequency)0.0' -Summary @'
+The fundemental Frequency for the Note.
+'@
     parameter Duration TimeSpan @dirty -Alias 'D' -Default (
         'TimeSpan.FromSeconds(0.42)'
-    )
+    ) -Summary @'
+The expected duration of the Note.
+'@
     
-    parameter Time TimeSpan -Alias 'T'
+    parameter Time TimeSpan -Alias 'T' -Summary @'
+The time the note will start.
+'@
 
-    parameter Volume double @dirty -Alias 'V' -Default (
-        '1/Math.PI'
-    )
+    parameter Volume double @dirty -Alias 'V' -Default ('0.42') -Summary @'
+The volume for the note
+'@
 
-    parameter Chords double[] @dirty -Alias 'C'
+    parameter Chords double[] @dirty -Alias 'C' -Summary @'
+The chords for the note.  These are ratios to other frequencies
+'@
 
-    parameter Weights double[] @dirty -Alias 'W'
+    parameter Weights double[] @dirty -Alias 'W' -Summary @'
+The weights for each chord.
 
-    parameter Envelope double[] @dirty -Alias 'E', 'Env'
+These are the volumes applied to additional frequencies.  
+'@
 
-    parameter Instrument string @dirty -Alias 'I'
+    parameter Envelope double[] @dirty -Alias 'E' -Summary @'
+The envelope.  This shapes the sound by multiplying samples.
+'@
+
+    parameter Instrument string @dirty -Alias 'I' -Summary @'
+The instrument
+'@
+
+    parameter Function 'Func<object, double[]>' -Alias 'F' @dirty
 
     parameter SampleRate double @dirty -Alias 'SR' -Default (
         '44100'
-    )
+    ) -Summary @'
+The sample rate.
+
+This is required in order to generate a note correctly.
+
+It defaults to 44100 (CD quality audio)
+'@
+
+    parameter ChannelCount UInt16 @dirty -Alias 'CC' -Default (
+        '1'
+    ) -Summary @'
+The channel count.
+
+This is required in order to generate multi-channel audio correctly.
+
+It defaults to 1 (mono)
+'@
 
 @"
 
@@ -229,14 +272,14 @@ $Operators = @(
     {        
         return other.Samples;
     }
-"@  -Summary 'A Note as a `double[]` is it''s samples'
+"@  -Summary 'A note as a `double[]` is it''s samples'
     
     operator @implicit -Operator "double" -Operands @(
         "$ClassName other"
     ) -Body "{
         if (other.Frequency != null) { return other.Frequency.Hertz; }
         return 0;
-    }" -Summary 'A Note as a `double` is it''s frequency in Hertz'    
+    }" -Summary 'A Note as a `double` is it''s frequency in Hertz'
 
     operator @implicit -Operator "TimeSpan" -Operands @(
         "$ClassName other"
@@ -353,7 +396,14 @@ foreach ($waveType in 'Sine', 'Triangle', 'Square', 'Sawtooth') {
 @"
 
         /// Synchronizes the note and its samples     
-        public IEnumerable<double> GetSamples() {            
+        public IEnumerable<double> GetSamples() {
+            if (this.Function != null) {
+                foreach (double sample in this.Function(this)) {
+                    yield return sample;
+                }
+                yield break;
+            }
+
             // Got no instrument or envelope?
             if (this.Instrument == null && 
                 ( 
@@ -388,6 +438,10 @@ foreach ($waveType in 'Sine', 'Triangle', 'Square', 'Sawtooth') {
 
 
 @(
+# A little preprocessor directive changes the line and file name
+@"
+#line 1 "$($MyInvocation.MyCommand.Source | Split-Path -Leaf)"
+"@
 
 if ($namespace) {
     "namespace $namespace {"
