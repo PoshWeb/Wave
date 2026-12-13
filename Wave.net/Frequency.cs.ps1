@@ -4,10 +4,26 @@
 .DESCRIPTION
     This defines the source code for very flexible frequency class.
 .NOTES
-    This outputs a single type definition, inside the namespace of our choosing.
-
-    It inlines each of the parameters values in the desired order,
-    and joins with double newlines.
+    Wave Frequency is a rich class describing a frequency.
+.EXAMPLE
+    # Pure sine wave of $a4 @ 44100 at 0.42 volume, with normal velocity
+    wave -Samples @(
+        $a4[[TimeSpan]"00:00:00.42", 44100, 0.42, 1]
+    ) play
+.EXAMPLE
+    # The shortest coherent sweep of a keyboard
+    wave -Samples @(
+        foreach ($frequency in [Wave.Frequency]::Keyboard) {
+            $frequency[[TimeSpan]$frequency, 44100, 0.42, 1]
+        }
+    ) play
+.EXAMPLE
+    # Repeating each step of the sweep twice
+    wave -Samples @(
+        foreach ($frequency in [Wave.Frequency]::Keyboard) {
+            $frequency[[TimeSpan]$frequency, 44100, 0.42, 1] * 2
+        }
+    ) play
 #>
 param(
 # The name of the class
@@ -203,31 +219,84 @@ $Modifier = 'public',
     }
 "@
 
+function indexer(
+    [string]$ReturnType,    
+    [string[]]$Parameter,
+    [string]$Get,
+    [string]$Set,
+    [string[]]$Modifier = 'public',
+    [string]$Summary
+) {
+    @(
+        # help
+        if ($Summary) {
+            '/// ' + (
+                @(
+                "<summary>"
+                $Summary
+                "<summary>"
+                ) -split '(?>\r\n|\n)' -join (
+                    [Environment]::NewLine + '/// '
+                )
+            )
+        }
+        # declaration
+        @(
+            $Modifier
+            $ReturnType
+            'this['
+            $Parameter -join ', '
+            ']'
+            '{'
+        ) -join ' '
 
-# Indexers
-@"      
-    public double this[double time] {
-        get {   
-            if (time == 0 || this.Hertz == 0) { return 0; }
-            return Math.Sin(time * (Math.PI * 2)/this.Hertz);
+        # body    
+        if ($get) {
+            "    get {", $Get,"    }" -join [Environment]::NewLine
+            [Environment]::NewLine
+        } else {
+            "get;"
         }
-    }
-             
-    public double this[double time, double rate] {
-        get {   
-            if (time == 0 || rate == 0) { return 0; }                     
-            return Math.Sin(time * ((this.Hertz * Math.PI * 2)/rate));
+        if ($Set) {
+            "    set {", $set,"    }" -join [Environment]::NewLine
+        } elseif ($set -eq ';') {
+            [Environment]::NewLine
+            "set;"
         }
-    }    
-        
-    public double this[double time, double rate, double volume] {
-        get {                                    
-            return this[time, rate] * volume;
-        }
-    }
-        
-    public IEnumerable<double> this[TimeSpan duration, double rate] {
-        get {            
+
+        '}'
+    )
+}
+
+    indexer double "double time" -Get @"
+        if (time == 0 || this.Hertz == 0) { return 0; }
+        return Math.Sin(time * (Math.PI * 2)/this.Hertz);
+"@ -Summary @"
+Gets the expected value at a time.
+
+This is relative to a single cycle of the frequency.
+"@
+
+    indexer double "double time", "double rate" -Get @"
+        if (time == 0 || rate == 0) { return 0; }    
+        return Math.Sin(time * ((this.Hertz * Math.PI * 2)/rate));
+"@ -Summary @"
+Gets the expected value at a time and sample rate.
+
+This is the unscaled frequency at any moment in time
+"@
+
+
+    indexer double "double time", "double rate", "double volume" -Get @"
+        if (time == 0 || rate == 0) { return 0; }    
+        return Math.Sin(time * ((this.Hertz * Math.PI * 2)/rate)) * volume;
+"@ -Summary @"
+Gets the expected value at a time, sample rate, and volume.
+
+This is the scaled frequency at any moment in time.
+"@
+
+    indexer "IEnumerable<double>" "TimeSpan duration", "double rate" -Get @"
             if (duration.TotalSeconds == 0) { yield break; }
             if (rate == 0) { yield break; }
 
@@ -242,47 +311,54 @@ $Modifier = 'public',
             ) {    
                 yield return Math.Sin(sampleNumber * f);
             }
-        }
-    }
+"@ -Summary @"
+Gets the values over a timespan, at a sample rate.
 
-    public IEnumerable<double> this[TimeSpan duration, double rate, double volume] {
-        get {            
+This is the unscaled sine waveform.
+"@
+
+    indexer "IEnumerable<double>" "TimeSpan duration", "double rate", "double volume" -Get @"
             foreach (double sample in this[duration, rate]) {
                 yield return sample * volume;
             }
-        }
-    }
+"@ -Summary @"
+Gets the values over a timespan, at a sample rate, at a volume.
 
-    public IEnumerable<double> this[TimeSpan duration, double rate, double volume, double velocity = 1] {
-        get {
+This is the scaled sine waveform.
+"@
+
+    indexer "IEnumerable<double>" "TimeSpan duration", "double rate", "double volume", "double velocity = 1" -Get @"        
             double total = Math.Abs(duration.TotalSeconds * rate);
             if (total == 0) { yield break; }
             double c = 0;
             foreach (double sample in this[duration, rate]) {
                 double envelope = 1.0 - (c * velocity/total);
                 if (envelope < 0) { envelope = 0; }
-                if (envelope > 1) { envelope = 1; }
+                if (envelope > 2) { envelope = 2; }                
                 c++;
                 yield return sample * volume * envelope;
-            }
-        }
-    }
+            }    
+"@ -Summary @"
+Gets the values over a timespan, at a sample rate, at a volume, at a velocity.
 
-    public IEnumerable<double> this[TimeSpan duration, double rate, double volume, double[] envelope] {
-        get {
-            double total = Math.Abs(duration.TotalSeconds * rate);
-            if (total == 0) { yield break; }
-            int c = 0;        
-            foreach (double sample in this[duration, rate]) {
-                double e = 1;
-                if (envelope != null && envelope.Length > 0) {
-                    e = envelope[c % envelope.Length];
-                }
-                c++;
-                yield return sample * volume * e;
+This is the sine waveform in a basic fading envelope.
+"@
+
+    
+    indexer "IEnumerable<double>" @(
+        "TimeSpan duration", "double rate", "double volume", "double[] envelope"
+    ) -Get @"
+        double total = Math.Abs(duration.TotalSeconds * rate);
+        if (total == 0) { yield break; }
+        int c = 0;        
+        foreach (double sample in this[duration, rate]) {
+            double e = 1;
+            if (envelope != null && envelope.Length > 0) {
+                e = envelope[c % envelope.Length];
             }
-        }        
-    }        
+            c++;
+            yield return sample * volume * e;
+        }
 "@
 
 $Scales = [Ordered]@{
@@ -411,10 +487,10 @@ $Operators = @(
         $implicit = @{Signature = "public static implicit"}
         $explicit = @{Signature = "public static explicit"}
         
-        # Implicit and Explicit conversions to/from double and TimeSpan                
+        # Implicit and Explicit conversions to/from double and TimeSpan
         operator @implicit -Operator "double" -Operands @(
             "$ClassName other"
-        ) -Body "{ return other.Hertz; }"
+        ) -Body "{ return other.Hertz; }"        
 
         operator @explicit -Operator "$ClassName" -Operands @(
             "double other"
@@ -441,6 +517,10 @@ $Operators = @(
                 return new $ClassName(1/other.TotalSeconds);
             }
         }"
+
+        operator @implicit -Operator "Note" -Operands @(
+            "$ClassName other"
+        ) -Body "{ return new Note(other); }"
 ),
 
 [Collections.IDictionary]
