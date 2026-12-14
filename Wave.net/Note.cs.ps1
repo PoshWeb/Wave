@@ -25,6 +25,7 @@ $Using = @(
     'System.Collections.Specialized'    
     'System.Management.Automation'    
     'System.Timers'
+    'System.Text'
     'System.Text.RegularExpressions'
 ),
 
@@ -40,12 +41,21 @@ $Modifier = 'public',
 [string[]]$Constructor = @(
     "public $ClassName() { }"
 
-    "public $ClassName(Frequency frequency) {
-        this.Frequency = frequency;
-        this.Duration = frequency;
-    }"
+@"
+    public $ClassName(Frequency frequency) {
+        this.Frequency = new Frequency[] { frequency };
+        this.Duration = TimeSpan.FromSeconds(0.42);
+    }
+"@
 
-    "public $ClassName(Frequency frequency, TimeSpan duration) {
+    @"
+public $ClassName(Frequency[] frequency) {
+    this.Frequency = frequency;
+    this.Duration = TimeSpan.FromSeconds(0.42);
+}
+"@
+
+    "public $ClassName(Frequency[] frequency, TimeSpan duration) {
         this.Frequency = frequency;
         this.Duration = duration;
     }"
@@ -108,7 +118,7 @@ if ($Alias) { "[Alias(`"$($alias -join '", "')`")]"}
 
     $dirty = @{Invalidate='_samples'}
 
-    parameter Frequency Frequency @dirty -Alias 'F' -Default '(Frequency)0.0' -Summary @'
+    parameter Frequency Frequency[] @dirty -Alias 'F' -Default 'new Frequency[] { new Frequency(0.0) }' -Summary @'
 The fundemental Frequency for the Note.
 '@
     parameter Duration TimeSpan @dirty -Alias 'D' -Default (
@@ -117,8 +127,10 @@ The fundemental Frequency for the Note.
 The expected duration of the Note.
 '@
     
-    parameter Time TimeSpan -Alias 'T' -Summary @'
-The time the note will start.
+    parameter Time TimeSpan? -Alias 'T' -Summary @'
+The time the note will start.  
+
+If not provided, the note will start after the previous note.
 '@
 
     parameter Volume double @dirty -Alias 'V' -Default ('0.42') -Summary @'
@@ -141,9 +153,9 @@ The envelope.  This shapes the sound by multiplying samples.
 
     parameter Instrument string @dirty -Alias 'I' -Summary @'
 The instrument
-'@
+'@ -Default '"sine"'
 
-    parameter Function 'Func<object, double[]>' -Alias 'F' @dirty
+    parameter Function 'Func<object, double[]>' -Alias 'FU','Func' @dirty
 
     parameter SampleRate double @dirty -Alias 'SR' -Default (
         '44100'
@@ -240,6 +252,66 @@ public IDictionary Parameters {
     }
 }
 "@
+
+@"
+public static List<ParameterMetadata> ParameterMetadata {
+    get {
+        List<ParameterMetadata> parameters = new List<ParameterMetadata>();
+        Type t = typeof($ClassName);
+        foreach (var property in t.GetProperties()) {                
+            bool shouldInclude = false;
+            ParameterMetadata param = new ParameterMetadata(
+                property.Name, property.PropertyType
+            );
+            foreach (var attribute in property.GetCustomAttributes(true)) {
+                if (attribute is ParameterAttribute) {
+                    shouldInclude = true;                        
+                }
+                if (attribute is AliasAttribute) {
+                    foreach (string alias in ((AliasAttribute)attribute).AliasNames) {
+                        param.Aliases.Add(alias);
+                    }                        
+                }
+            }
+            if (shouldInclude) {
+                parameters.Add(param);
+            }
+        }
+        
+        return parameters;
+    }            
+}
+    
+public static RuntimeDefinedParameterDictionary DynamicParameters {
+    get {
+        List<ParameterMetadata> parameters = $ClassName.ParameterMetadata;
+
+        RuntimeDefinedParameterDictionary dynamicParams = new RuntimeDefinedParameterDictionary();
+
+        int count =0;
+        foreach (var parameter in parameters) {
+            Collection<Attribute> attributes = new Collection<Attribute>();
+            ParameterAttribute paramAttribute = new ParameterAttribute();
+            paramAttribute.ParameterSetName = "__AllParameterSets";                                        
+            attributes.Add(paramAttribute);
+            if (parameter.Aliases.Count > 0) {
+                List<string> aliases = new List<string>(parameter.Aliases);
+                attributes.Add(
+                    (new AliasAttribute(aliases.ToArray()))
+                );
+            }
+            dynamicParams[parameter.Name] = new RuntimeDefinedParameter(
+                parameter.Name, 
+                parameter.ParameterType, 
+                attributes
+            );
+            count++;
+        }
+
+        return dynamicParams;
+    }            
+}
+"@
 ),
 
 # Any operators
@@ -274,13 +346,6 @@ $Operators = @(
     }
 "@  -Summary 'A note as a `double[]` is it''s samples'
     
-    operator @implicit -Operator "double" -Operands @(
-        "$ClassName other"
-    ) -Body "{
-        if (other.Frequency != null) { return other.Frequency.Hertz; }
-        return 0;
-    }" -Summary 'A Note as a `double` is it''s frequency in Hertz'
-
     operator @implicit -Operator "TimeSpan" -Operands @(
         "$ClassName other"
     ) -Body "{
@@ -290,9 +355,14 @@ $Operators = @(
     operator @implicit -Operator "Frequency" -Operands @(
         "$ClassName other"
     ) -Body "{
-        return other.Frequency;
-    }" -Summary 'A Note as a `Frequency` is the Frequency'    
+        return other.Frequency[0];
+    }" -Summary 'A Note as a `Frequency` is the first frequency'
 
+    operator @implicit -Operator "Frequency[]" -Operands @(
+        "$ClassName other"
+    ) -Body "{
+        return other.Frequency;
+    }" -Summary 'A Note as a `Frequency[]` is all the frequencies'
     
 
     operator @implicit -Operator "OrderedDictionary" -Operands @(
@@ -328,7 +398,18 @@ $Members = @(
         # Custom stringification
 @'
         public override string ToString () {            
-            return this.Frequency.Letter + '@' + this.Duration.TotalSeconds;
+            StringBuilder sb = new StringBuilder();
+
+            for (int n = 0; n < this.Frequency.Length; n++) {                
+                sb.Append(this.Frequency[n].Letter);
+                if (n != (this.Frequency.Length - 1)) {
+                    sb.Append(",");
+                }
+            }            
+
+            sb.Append("@");
+            sb.Append(this.Duration.TotalSeconds);            
+            return sb.ToString();
         }
 '@
 
@@ -337,23 +418,32 @@ foreach ($waveType in 'Sine', 'Triangle', 'Square', 'Sawtooth') {
 @"
     public IEnumerable<double> $WaveType() {
         if (this.Duration.TotalSeconds == 0) { yield break; }
-        if (this.SampleRate == 0) { yield break; }
-
+        if (this.SampleRate == 0) { yield break; }        
+        if (this.ChannelCount == 0) { yield break; }
+        List<List<double>> allSamples = new List<List<double>>();
         if (
             this.Chords != null &&
             this.Chords.Length > 0
-        ) {
-            int sampleNumber = 0;
-            List<double> samples = 
-                new List<double>(
-                    this.Frequency.$waveType(
-                        this.Duration,
-                        this.SampleRate,
-                        this.Chords,
-                        this.Weights
+        ) {                        
+            
+            foreach (Frequency frequency in this.Frequency) {                
+                allSamples.Add(                 
+                    new List<double>(
+                        frequency.$waveType(
+                            this.Duration,
+                            this.SampleRate,
+                            this.Chords,
+                            this.Weights
+                        )
                     )
                 );
+            }
 
+            List<double> samples = new List<double>(
+                WaveMath.Add(allSamples)
+            );            
+
+            int sampleNumber = 0;                
             if (this.Envelope != null && this.Envelope.Length > 0) {
                 
                 foreach (double sample in samples) {
@@ -376,22 +466,48 @@ foreach ($waveType in 'Sine', 'Triangle', 'Square', 'Sawtooth') {
         if (this.Envelope != null && 
             this.Envelope.Length > 0
         ) {
-            foreach (double sample in 
-                this.Frequency.$waveType(this.Duration, this.SampleRate, this.Volume, this.Envelope)
-            ) {
+            foreach (Frequency frequency in this.Frequency) {
+                allSamples.Add(
+                    new List<double>(
+                        frequency.$waveType(this.Duration, this.SampleRate, this.Volume, this.Envelope)
+                    )
+                );
+            }
+
+            foreach (double sample in WaveMath.Add(allSamples)) {
                 yield return sample;
             }
         } else {
-            foreach (double sample in 
-                this.Frequency.$waveType(this.Duration, this.SampleRate, this.Volume, (double)1)
-            ) {
+            foreach (Frequency frequency in this.Frequency) {
+                allSamples.Add(
+                    new List<double>(
+                        frequency.$waveType(this.Duration, this.SampleRate, this.Volume, 1)
+                    )
+                );
+            }
+             
+            foreach (double sample in WaveMath.Add(allSamples)) {
                 yield return sample;
-            } 
+            }
         }
         
     }
 "@    
 }
+
+@"
+    public static IEnumerable<double> Sum(params List<List<double>> samples) {
+        if (samples.Count == 0) { yield break; }
+        int totalSamples = samples[0].Count;
+        for (int i = 0; i < totalSamples; i++) {            
+            double total = 0;
+            for (int s = 0; s < samples.Count; s++) {
+                total += samples[s][i % samples[s].Count];
+            }
+            yield return total;
+        }        
+    }
+"@
 
 @"
 
@@ -411,12 +527,18 @@ foreach ($waveType in 'Sine', 'Triangle', 'Square', 'Sawtooth') {
                     this.Envelope.Length == 0
                 )
             ) {
-                // make a sine wave normal velocity.
-                foreach (double sample in 
-                    this.Frequency.Sine(this.Duration, this.SampleRate, this.Volume, 1)
-                ) {
-                    yield return sample;    
+                List<List<double>> allSamples = new List<List<double>>();
+                foreach (Frequency frequency in this.Frequency) {
+                    allSamples.Add(
+                        new List<double>(
+                            frequency.$waveType(this.Duration, this.SampleRate, this.Volume, 1)
+                        )
+                    );
                 }
+                
+                foreach (double sample in $ClassName.Sum(allSamples)) {
+                    yield return sample;
+                }                
                 yield break;
             }
             $(
