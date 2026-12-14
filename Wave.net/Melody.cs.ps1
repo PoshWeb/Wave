@@ -142,11 +142,6 @@ $Modifier = 'public',
 @"    
     public $ClassName(IDictionary dictionary) { this.Parameters = dictionary; }
 "@
-
-@"
-    public $ClassName(IDictionary dictionary) { this.Parameters = dictionary; }
-"@
-
 ),
 
 # Any properties
