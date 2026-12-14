@@ -4,7 +4,15 @@
 .DESCRIPTION
     Defines the type for a Wave Melody.
 
-    A melody is a series of objects
+    A melody is a series of instructions we call notes.
+
+    These instructions _may_ be `Wave.Note`s.
+    
+    If they are, we wil play them when requested.
+
+    If the notes do not have a `Time`, they will play in order.
+
+    If the notes have a `Time`, they will play when instructed.
 .NOTES
 
 .EXAMPLE
@@ -26,7 +34,7 @@
         [Wave.Note]::New($a4.Sharp, '-00:00:00.21')
         [Wave.Note]::New($b4, '00:00:00.42')
         [Wave.Note]::New($b4.Sharp, '-00:00:00.21')
-    )) -as [double[]] | wave playsync   
+    )) -as [double[]] | wave playsync
 
 .EXAMPLE
     # Scheduled Notes
@@ -196,38 +204,9 @@ double[] _samples = null;
 public double[] Samples {
     get { 
         if (_samples == null) {
-            List<double> samples = new List<double>();
-            Dictionary<TimeSpan, List<Note>> scheduledNotes = new Dictionary<TimeSpan, List<Note>>();
-            foreach (object maybeNote in this.Notes) {              
-                if (! (maybeNote is Note)) { continue; }
-                Note n = (Note)maybeNote;
-                
-                if (n.Time != null && ((TimeSpan)n.Time).TotalSeconds != 0) {
-                    TimeSpan t = (TimeSpan)n.Time;
-                    if (! scheduledNotes.ContainsKey(t)) {
-                        scheduledNotes[t] = new List<Note>();
-                    }
-                    scheduledNotes[t].Add(n);
-                    continue;
-                }
-                samples.AddRange(n.Samples);
-            }
-
-            foreach (TimeSpan time in scheduledNotes.Keys) {
-                foreach (Note note in scheduledNotes[time]) {
-                    double start = Math.Abs(Math.Floor(time.TotalSeconds * note.SampleRate));
-                    double end = start + Math.Abs(Math.Floor(note.Duration.TotalSeconds * note.SampleRate));
-                    while (end > samples.Count) {
-                        samples.Add(0);
-                    }
-                    
-                    double[] noteSamples = note.Samples;
-                    for (double index = start ; index < end; index++) {
-                        samples[(int)Math.Floor(index)] += noteSamples[(int)Math.Floor(index - start)];
-                    }
-                }
-            }
-            
+            List<double> samples = new List<double>(
+                this.GetSamples()
+            );
             _samples = samples.ToArray();
             return _samples;
         }
@@ -244,7 +223,7 @@ public IDictionary Parameters {
         OrderedDictionary myParameters = new OrderedDictionary(StringComparer.OrdinalIgnoreCase);
         
         foreach (var property in this.GetType().GetProperties()) {
-            if (! property.CanWrite || ! property.CanWrite) { continue; }            
+            if (! property.CanWrite || ! property.CanWrite) { continue; }
             bool shouldInclude = false;
             foreach (var attribute in property.GetCustomAttributes(false)) {
                 if (attribute is ParameterAttribute) {
@@ -258,7 +237,7 @@ public IDictionary Parameters {
 
             if (propertyValue != null) {
                 myParameters[property.Name] = propertyValue;
-            }                                                        
+            }
         }
 
         return myParameters;
@@ -312,7 +291,7 @@ $Operators = @(
                 "/// </summary>"
             }
             "$Signature operator $operator($($Operands -join ', ')) $body"
-        ) -join [Environment]::NewLine        
+        ) -join [Environment]::NewLine
     }
 
     $implicit = @{Signature = "public static implicit"}
@@ -377,11 +356,6 @@ $Members = @(
 @'
         public bool Equals(double other) { return false; }
 '@
-
-@"
-        
-"@
-
         # Custom stringification
 @'
         public override string ToString () {
@@ -416,8 +390,40 @@ $Members = @(
 
         public IEnumerable<double> GetSamples() {
             List<double> samples = new List<double>();
-            OrderedDictionary byTime = this.ByTime();
-            yield return 0;            
+            Dictionary<TimeSpan, List<Note>> scheduledNotes = new Dictionary<TimeSpan, List<Note>>();
+            foreach (object maybeNote in this.Notes) {
+                if (! (maybeNote is Note)) { continue; }
+                Note n = (Note)maybeNote;
+                
+                if (n.Time != null && ((TimeSpan)n.Time).TotalSeconds != 0) {
+                    TimeSpan t = (TimeSpan)n.Time;
+                    if (! scheduledNotes.ContainsKey(t)) {
+                        scheduledNotes[t] = new List<Note>();
+                    }
+                    scheduledNotes[t].Add(n);
+                    continue;
+                }
+                samples.AddRange(n.Samples);
+            }
+
+            foreach (TimeSpan time in scheduledNotes.Keys) {
+                foreach (Note note in scheduledNotes[time]) {
+                    double start = Math.Abs(Math.Floor(time.TotalSeconds * note.SampleRate));
+                    double end = start + Math.Abs(Math.Floor(note.Duration.TotalSeconds * note.SampleRate));
+                    while (end > samples.Count) {
+                        samples.Add(0);
+                    }
+                    
+                    double[] noteSamples = note.Samples;
+                    for (double index = start ; index < end; index++) {
+                        samples[(int)Math.Floor(index)] += noteSamples[(int)Math.Floor(index - start)];
+                    }
+                }
+            }
+                
+            foreach (double sample in samples) {
+                yield return sample;
+            }            
         }
 '@
 
