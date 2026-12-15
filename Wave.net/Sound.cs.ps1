@@ -80,10 +80,13 @@ $Namespace = 'Wave',
 [string[]]
 $Using = @(
     'System'
-    'System.Collections'
+    'System.Collections'    
     'System.Collections.Generic'
+    'System.Collections.ObjectModel'
     'System.Collections.Specialized'
     'System.Management.Automation'
+    'System.IO',
+    'System.Text'
 ),
 
 # The class type (in case we suddenly want to make it a `struct` instead)
@@ -104,24 +107,19 @@ $Inherit = @(
 [string[]]$Constructor = @(
     "    
     public $ClassName() {
-        this.AudioFormat = 3;this.ChannelCount = 1;
-        this.SampleRate = 44100;this.BytesPerSecond = 44100 * 4;
-        this.BlockSize = 4;this.BitsPerSample = 32;
+        // Because our parameters have good defaults,
+        // our default constructor is empty.
     }
     "
 
-    "
-    
-    "
+@"
+    public $ClassName(IDictionary parameters) {
+        this.Parameters = parameters;
+    }
+"@
 
     "
-    public $ClassName(double[] samples) {
-        this.AudioFormat = 3;
-        this.ChannelCount = 1;
-        this.SampleRate = 44100;
-        this.BytesPerSecond = 44100 * 4;
-        this.BlockSize = 4;
-        this.BitsPerSample = 32;
+    public $ClassName(double[] samples) {        
         this.Samples = samples;
     }
     "
@@ -176,75 +174,121 @@ $Inherit = @(
         [string]$Set, 
         [string[]]$Alias, 
         [string]$Default,
-        [string[]]$Invalidate
+        [string[]]$Invalidate,
+        [string]$FieldName,
+        [string]$Summary
     ) {
 
-        $inner = '_' + 
+$inner = 
+    if ($FieldName) {
+        $FieldName
+    } else {
+        '_' + 
             $name.Substring(0,1).ToLower() +
-            $name.Substring(1);
+                $name.Substring(1)
+    }
 
-        $Body = @(
-            if (-not $Get) { "get { return $inner; }"}
-            else {"get { $get }"}
-            if (-not $set) {
-                "set { $inner = value; $(
-                    if ($Invalidate) {foreach ($invalid in $invalidate) {
-                        "$invalid = null;"
-                    }}
-                ) }"
-            }
-            else {"set { $Set }"}
-        )
+$Body = @(
+    if (-not $Get) { "get { return $inner; }"}
+    else { "get { $get }" }
 
-        @(
-        "$Type $inner$(if ($Default) { " = $Default"});"
-        "[Parameter(ValueFromPipelineByPropertyName=true)]"
-        if ($Alias) { "[Alias(`"$($alias -join '", "')`")]"}
-        "public $Type $Name { $Body }"
-        ) -join [Environment]::NewLine
+    if (-not $set) {
+        "set { $inner = value; $(
+            if ($Invalidate) {foreach ($invalid in $invalidate) {
+                "$invalid = null;"
+            }}
+        ) }"
+    }
+    else {"set { $Set }"}
+)
+
+@(
+if ($Summary) {
+    '/// ' +(@(
+        "<summary>"
+        $Summary
+        "</summary>"
+    ) -split '(?>\r\n|\n)' -join (
+        [Environment]::NewLine + '/// '
+    ))
+}
+"$Type $inner$(if ($Default) { " = $Default"});"
+"[Parameter(ValueFromPipelineByPropertyName=true)]"
+if ($Alias) { "[Alias(`"$($alias -join '", "')`")]"}
+"public $Type $Name { $Body }"
+) -join [Environment]::NewLine
     }
 
 
     $dirty = @{Invalidate='_samples'}
 
-    parameter AudioFormat UInt16 -Alias 'AF'
+    parameter AudioFormat UInt16 -Alias 'AF' @dirty -Summary @'
+The Audio Format.
+Must be 1 (fixed point) or 3 (floating point).
+'@ -Default '3'
 
-    parameter ChannelCount UInt16 -Alias 'CC', 'Channels'
+    parameter ChannelCount UInt16 -Alias 'CC', 'Channels' -Summary @'
+The Channel Count
+'@ -Default '1'
 
-    parameter SampleRate UInt32 -Alias 'SR','Rate'
+    parameter SampleRate UInt32 -Alias 'SR','Rate' -Summary @'
+The Sample Rate
+'@ -Default '44100'
 
-    parameter BytesPerSecond UInt32 -Alias 'BPS'
+    parameter BytesPerSecond UInt32 -Summary @'
+The Number of Bytes Per Second
+'@ -Default '44100 * 4'
 
-    parameter BlockSize UInt16 -Alias 'BS'
+    parameter BlockSize UInt16 -Alias 'BS' -Summary @'
+The Block Size.
 
-    parameter BitsPerSample UInt16 -Alias 'BPS'
+This is the number of bytes containing each sample.
+'@ -Default '4'
 
-    
-    
+    parameter BitsPerSample UInt16 -Alias 'BPS' -Summary @'
+The Bits Per Sample.
+
+This must be a power of 2.
+'@ -Default '32'
+
 
 @"
-        
-
-"@    
-    # "public UInt16 AudioFormat { get; set; }"
-    # "public UInt16 ChannelCount { get; set; }"
-    # "public uint SampleRate { get; set; }"
-    # "public uint BytesPerSecond { get; set; }"
-    # "public UInt16 BlockSize { get; set; }"
-    # "public UInt16 BitsPerSample { get; set; }"
-
-    "public double PlayRate { 
-        get {
-            if (this.SampleRate == 0 || this.BlockSize == 0) {
-                return 0;
-            }
-            return (double)this.BytesPerSecond / ((double)this.SampleRate * (double)this.BlockSize);
+public double PlayRate { 
+    get {
+        if (this.SampleRate == 0 || this.BlockSize == 0) {
+            return 0;
         }
-    }"
+        return (double)this.BytesPerSecond / (
+            (double)this.SampleRate * 
+            (double)this.BlockSize * 
+            (double)this.ChannelCount
+        );
+    }
+}
+"@
 
-    
+    parameter Metadata IDictionary -Alias 'M' -Default (
+        'new OrderedDictionary(StringComparer.OrdinalIgnoreCase)'
+    ) -Summary @'
+Any metadata
+'@   
+   
+    parameter PCM byte[] -Alias 'Data' -Summary @'
+The raw PCM bytes
+'@ -FieldName '_pcm' -Set @"
+        _pcm = value;
+        _samples = Decode(_pcm);
+"@
 
-    "public TimeSpan Duration {
+    parameter Samples double[] -Alias 'S', 'Sound', 'Sample' -Summary @'
+The samples
+'@ -Set @"
+        _samples = value;
+        _pcm = Encode(_samples);
+"@
+
+@"
+    public TimeSpan Duration {
         get {
             if (this.BytesPerSecond == 0 || 
                 this.PCM == null || 
@@ -256,104 +300,132 @@ $Inherit = @(
             return TimeSpan.FromSeconds(
                 (double)this.PCM.Length / (double)this.BytesPerSecond
             );
-        }                
-    }"    
-    
-    "private double[] _samples;"
-
-    "
-    public double[] Samples { 
-        get {
-            return _samples;
-        } set {
-            _samples = value;
-            _pcm = Encode(_samples);
-        }
+        }                        
     }
-    "
+"@
 
-    "private byte[] _pcm;"
-
-    "public byte[] PCM {
-        get { return _pcm; }
-        set { 
-            _pcm = value;
-            _samples = Decode(_pcm);
-        }
-    }"
-    
 @"
-OrderedDictionary _metadata = new OrderedDictionary(StringComparer.OrdinalIgnoreCase);
-public IDictionary Metadata {
-    get {
-        // Returning the instance, which allows `.Clear` and direct operations.
-        return _metadata;
+    public double this[long index] { 
+        get {
+            return this.GetSample(index);
+        }
     }
-    set {
-        // Setting a value should not clear metadata
-        foreach (var key in value.Keys) {
-            // but sending a null key should clear a property.
-            if (value[key] == null) {
-                _metadata.Remove(key);
-            }
-            // If the metadata does not have the key
-            if (! _metadata.Contains(key)) {
-                _metadata[key] = value[key]; // insert the value;
-            }
-            else {
-                // Otherwise, create a list
-                if (_metadata[key] is IList) {
-                    // and add the new value
-                    ((IList)_metadata[key]).Add(value[key]);
-                } else {
-                    // Then make a bucket
-                    List<object> bucket = new List<object>();
-                    // and add the existing item
-                    bucket.Add(_metadata[key]);
-                    // and the new value.
-                    bucket.Add(value[key]);
-                    // and put the bucket in the dictionary.
-                    _metadata[key] = bucket;                        
+"@
+
+@"
+public IDictionary Parameters {
+    get {
+        OrderedDictionary myParameters = new OrderedDictionary(StringComparer.OrdinalIgnoreCase);
+        
+        foreach (var property in this.GetType().GetProperties()) {
+            if (! property.CanWrite || ! property.CanWrite) { continue; }
+            bool shouldInclude = false;
+            foreach (var attribute in property.GetCustomAttributes(false)) {
+                if (attribute is ParameterAttribute) {
+                    shouldInclude = true;
+                    break;
                 }
             }
+            if (! shouldInclude) { continue;}
+            var propertyValue = property.GetValue(this);
+
+            if (propertyValue != null) {
+                myParameters[property.Name] = propertyValue;
+            }                                                        
         }
+
+        return myParameters;
+    }
+    set {
+        IDictionary dictionary = value;
+        foreach (var property in this.GetType().GetProperties()) {
+            if (! property.CanWrite) { continue; }
+                        
+            var key = property.Name;
+            if (dictionary.Contains(key)) {
+                var converted = LanguagePrimitives.ConvertTo(
+                    dictionary[key], property.PropertyType
+                );
+                property.SetValue(this, converted);
+            }
+
+            foreach (var attribute in property.GetCustomAttributes(true)) {                
+                if (attribute is AliasAttribute) {
+                    foreach (string alias in 
+                        ((AliasAttribute)attribute).AliasNames
+                    ) {                        
+                        if (dictionary.Contains(alias)) {
+                            var converted = LanguagePrimitives.ConvertTo(
+                                dictionary[alias], property.PropertyType
+                            );
+                            property.SetValue(this, converted);
+                        }
+                    }
+                }
+            }
+        };
     }
 }
 "@
-    
-    @"
-    public double this[long index] { 
-        get {
-            if (this.PCM == null) { return 0; }            
-            if (this.BlockSize == 0) { return 0;}
-            int blockCount = this.PCM.Length / this.BlockSize;
-            double remainder = (double)index % blockCount;
-            int offset = (int)Math.Floor(remainder * this.BlockSize);
 
-            if (this.AudioFormat == 3) {
-                return (double)BitConverter.ToSingle(this.PCM, offset);
+@"
+public static List<ParameterMetadata> ParameterMetadata {
+    get {
+        List<ParameterMetadata> parameters = new List<ParameterMetadata>();
+        Type t = typeof($ClassName);
+        foreach (var property in t.GetProperties()) {                
+            bool shouldInclude = false;
+            ParameterMetadata param = new ParameterMetadata(
+                property.Name, property.PropertyType
+            );
+            foreach (var attribute in property.GetCustomAttributes(true)) {
+                if (attribute is ParameterAttribute) {
+                    shouldInclude = true;                        
+                }
+                if (attribute is AliasAttribute) {
+                    foreach (string alias in ((AliasAttribute)attribute).AliasNames) {
+                        param.Aliases.Add(alias);
+                    }                        
+                }
             }
-            else if (this.AudioFormat == 1) {
-                if (this.BitsPerSample == 1) {
-                    byte sample = this.PCM[offset];
-                    return (double)sample/255.0 - 0.5;
-                }
-                else if (this.BitsPerSample == 2) {
-                    Int16 sample16 = BitConverter.ToInt16(this.PCM, offset);
-                    return ((double)sample16/Int16.MaxValue);
-                }
-                else if (this.BitsPerSample == 4) {
-                    int sample32 = BitConverter.ToInt32(this.PCM, offset);
-                    return ((double)sample32/Int32.MaxValue);
-                }
-                else {
-                    return 0;
-                }
-            } else {
-                return 0; 
+            if (shouldInclude) {
+                parameters.Add(param);
             }
         }
+        
+        return parameters;
     }
+}
+    
+public static RuntimeDefinedParameterDictionary DynamicParameters {
+    get {
+        List<ParameterMetadata> parameters = $ClassName.ParameterMetadata;
+
+        RuntimeDefinedParameterDictionary dynamicParams = new RuntimeDefinedParameterDictionary();
+
+        int count =0;
+        foreach (var parameter in parameters) {
+            Collection<Attribute> attributes = new Collection<Attribute>();
+            ParameterAttribute paramAttribute = new ParameterAttribute();
+            paramAttribute.ParameterSetName = "__AllParameterSets";                                        
+            attributes.Add(paramAttribute);
+            if (parameter.Aliases.Count > 0) {
+                List<string> aliases = new List<string>(parameter.Aliases);
+                attributes.Add(
+                    (new AliasAttribute(aliases.ToArray()))
+                );
+            }
+            dynamicParams[parameter.Name] = new RuntimeDefinedParameter(
+                parameter.Name, 
+                parameter.ParameterType, 
+                attributes
+            );
+            count++;
+        }
+
+        return dynamicParams;
+    }            
+}
 "@
 
     # "public object WaveData { get; set; }"
@@ -378,11 +450,75 @@ $Operators = @(
     operator @implicit -Operator "TimeSpan" -Operands @(
         "$ClassName other"
     ) -Body "{ return other.Duration; }"    
+
+    operator @implicit -Operator "byte[]" -Operands @(
+        "$ClassName other"
+    ) -Body "{ return other.ToArray(); }"    
 ),
 
 
 [string[]]
 $Body = @(    
+
+@"
+    public byte[] FormatChunk() {
+        MemoryStream formatStream = new MemoryStream();
+        BinaryWriter writer = new BinaryWriter(formatStream);
+        writer.Write(Encoding.ASCII.GetBytes("fmt "));
+        writer.Write((uint)16);
+        writer.Write(this.AudioFormat);
+        writer.Write(this.ChannelCount);
+        writer.Write(this.SampleRate);
+        writer.Write(this.BytesPerSecond);
+        writer.Write(this.BlockSize);
+        writer.Write(this.BitsPerSample);
+        byte[] output = formatStream.ToArray();
+        formatStream.Close();
+        formatStream.Dispose();
+        return output;
+    }
+
+    public byte[] DataChunk() {
+        MemoryStream dataStream = new MemoryStream();
+        BinaryWriter writer = new BinaryWriter(dataStream);
+        writer.Write(Encoding.ASCII.GetBytes("data"));
+        writer.Write(this.PCM.Length);
+        if (this.PCM.Length > 0) {
+            writer.Write(this.PCM);
+        }
+        byte[] output = dataStream.ToArray();
+        dataStream.Close();
+        dataStream.Dispose();
+        return output;
+    }
+
+    public byte[] ToArray() {
+        MemoryStream waveStream = new MemoryStream();
+        BinaryWriter writer = new BinaryWriter(waveStream);
+        writer.Write(Encoding.ASCII.GetBytes("RIFF"));
+        // First gather our chunks and calculate our total length
+        uint totalLength = 0;
+        byte[] formatChunk = this.FormatChunk();
+        totalLength += (uint)formatChunk.Length;
+        byte[] dataChunk = this.DataChunk();
+        totalLength += (uint)dataChunk.Length;
+
+        // Then write the length
+        // minus 8 ( the header)
+        // and plus 4 ("WAVE" ) 
+        writer.Write((totalLength - 8) + 4);
+        writer.Write(Encoding.ASCII.GetBytes("WAVE"));
+
+        writer.Write(formatChunk);
+        writer.Write(dataChunk);
+        
+        byte[] output = waveStream.ToArray();
+        waveStream.Close();
+        waveStream.Dispose();
+        return output;
+    }
+"@
+
 @"
     public static IEnumerable<double> DecodeByte (
         byte[] samples
@@ -456,6 +592,60 @@ $Body = @(
         }
         return samples.ToArray();
     }
+
+    public double GetSample(long index) {         
+        if (this.PCM == null) { return 0; }            
+        if (this.BlockSize == 0) { return 0;}
+
+        int blockCount = this.PCM.Length / this.BlockSize;
+
+        double remainder = (double)index % blockCount;
+
+        // If we had a negative remainder
+        if (remainder < 0) {
+            // make it a positive offset
+            remainder = (1.0 - remainder);
+        }
+
+        // Get this point in time
+        int offset = (int)Math.Floor(remainder * this.BlockSize);            
+
+        if (this.AudioFormat != 3 && this.AudioFormat != 1) {
+            return 0;
+        }
+        // If we are floating point
+        if (this.AudioFormat == 3) {
+            // convert that sample
+            return (double)BitConverter.ToSingle(this.PCM, offset);
+        }
+        else if (this.AudioFormat == 1) {
+            // If we are fixed point bytes
+            if (this.BitsPerSample == 1) {
+                // convert the sample
+                byte sample = this.PCM[offset];
+                return (double)sample/255.0 - 0.5;
+            }
+            // If we are fixed point Int16
+            else if (this.BitsPerSample == 2) {
+                // convert the sample.
+                Int16 sample16 = BitConverter.ToInt16(this.PCM, offset);
+                return ((double)sample16/Int16.MaxValue);
+            }                    
+            else if (this.BitsPerSample == 4) {
+                // If we are are Int32
+                // Convert the sample
+                int sample32 = BitConverter.ToInt32(this.PCM, offset);
+                return ((double)sample32/Int32.MaxValue);
+            }
+            else {
+                // otherwise, return 0
+                return 0;
+            }
+        } else {
+            // 
+            return 0; 
+        }
+    }    
 "@
 
 
@@ -631,8 +821,6 @@ foreach ($method in 'Add','Subtract', 'Multiply', 'Divide') {
                 yield return samples[index];
             }
         }
-
-        yield break;
     }
 "@
 
@@ -1294,7 +1482,9 @@ foreach ($waveType in $waveForms.Keys) {
 #>
 
 @(
-
+@"
+#line 1 "$($MyInvocation.MyCommand.Source | Split-Path -Leaf)"
+"@
 if ($namespace) {
     "namespace $namespace {"
 }
