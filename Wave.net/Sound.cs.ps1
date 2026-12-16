@@ -10,7 +10,11 @@
     This type also defines a number of static methods
     that are useful for generating and manipulating sounds.
 .NOTES
+    A `Wave.Sound` is a strongly typed representation of a sound.
     
+    An instance of this type is a sound.
+
+    Static members assist in manipulating sounds.
 .EXAMPLE
     # One second of A4 returns exactly one second of samples    
     @([Wave.Sound]::Sine(440, 1)).Length
@@ -978,6 +982,57 @@ foreach ($method in 'Add','Subtract', 'Multiply', 'Divide') {
         }        
     }
 "@
+
+@"
+    /// <summary>
+    /// Wave Resampler.
+    /// </summary>
+    /// <param name='samples'>The current set of samples</param>
+    /// <param name='oldRate'>The original sample rate</param>        
+    /// <param name='newRate'>The new sample rate</param>
+    /// <returns>The samples at this speed</returns>
+    public static IEnumerable<double> Resample(
+        IList<double> samples,
+        double oldRate = 44100,
+        double newRate = 22050
+    ) {
+        if (
+            samples == null |
+            samples.Count == 0 |
+            newRate == 0 |
+            oldRate == 0
+        ) { yield break; }        
+                
+        double start;
+        double end;
+
+        double oldCount = Math.Abs(samples.Count / oldRate);
+        double speed = oldRate/newRate;
+        double newCount = Math.Abs(samples.Count / speed);
+        double increment = Math.Abs(speed)/speed;
+
+        if (newRate < 0) {
+            start = newCount - 1;
+            end = 0.0;
+        } else {
+            start = 0.0;
+            end = newCount - 1; 
+        }
+        
+        for (
+            double index = start;
+            (index >= 0) && (index < newCount);
+            index += increment
+        ) {
+            double oldTime = index/newCount * samples.Count;
+            if (oldTime < samples.Count) {                            
+                yield return samples[(int)Math.Floor(oldTime)];                                                                        
+            } else {
+                yield return 0; 
+            }
+        }        
+    }
+"@
 #endregion Wave Ops
 
 #region Envelopes
@@ -1520,10 +1575,50 @@ foreach ($waveType in $waveForms.Keys) {
 
 #>
 
+$MyHelp  = $null
+
+if ($MyInvocation.MyCommand.ScriptBlock) {
+    $function:MySelf = $MyInvocation.MyCommand.ScriptBlock
+    $MyHelp = Get-Help MySelf
+    Remove-Item 'function:MySelf'
+    
+}
+
+
 @(
 @"
 #line 1 "$($MyInvocation.MyCommand.Source | Split-Path -Leaf)"
 "@
+if ($myHelp.alertset.alert.text) {
+    $myNotes = $myHelp.alertset.alert.text
+    '/// ' + (
+        @(
+            "<summary>"
+            $myNotes
+            "</summary>"
+        ) -split '(?>\r\n|\n)' -join (
+            [Environment]::Newline + '/// '
+        )
+    )    
+}
+foreach ($example in $myHelp.examples.example) {
+    '/// ' + (
+        @(
+            "<example>"
+            if ($example.Remarks) {
+                $example.Remarks.text -ne ''
+            }
+            if ($example.Code) {
+                "<code>"
+                $example.Code
+                "</code>"
+            }                        
+            "</example>"
+        ) -split '(?>\r\n|\n)' -join (
+            [Environment]::Newline + '/// '
+        )
+    )
+}
 if ($namespace) {
     "namespace $namespace {"
 }
