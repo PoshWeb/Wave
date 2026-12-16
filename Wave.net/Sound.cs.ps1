@@ -8,7 +8,7 @@
     which is just a sequence of `[double[]]$Samples`
     
     This type also defines a number of static methods
-    that are useful for generating and manipulating sounds.        
+    that are useful for generating and manipulating sounds.
 .NOTES
     
 .EXAMPLE
@@ -64,7 +64,15 @@
             $envelope
         )
     ) | wave play
+.EXAMPLE
+    $stereo = [Wave.Sound]::new(
+        [double[][]]@(
+            [Wave.Note]::New($a4, '00:00:01')
+            [Wave.Note]::New($a4+1, '00:00:01')
+        )
+    )
 
+    [double[]]$Stereo | wave -ChannelCount 2 play
 #>
 
 param(
@@ -118,11 +126,42 @@ $Inherit = @(
     }
 "@
 
-    "
-    public $ClassName(double[] samples) {        
+@"
+    /// <summary>
+    /// Mono Sound Constructor
+    /// Creates a single channel sound from an array of samples
+    /// </summary>
+    public $ClassName(double[] samples, uint sampleRate = 44100) {
+        this.SampleRate = sampleRate;
         this.Samples = samples;
     }
-    "
+"@
+
+@"
+    /// <summary>
+    /// Stereo Sound Constructor
+    /// Creates a single channel sound from an array of arrays of samples
+    /// </summary>
+    public $ClassName(double[][] channels, uint sampleRate = 44100) {        
+        this.SampleRate = sampleRate;
+        if (channels == null) { return; }
+        if (channels.Length == 0) { return; }
+        
+        this.ChannelCount = (UInt16)channels.Length;
+        List<double> samples = new List<double>();
+        int total = channels[0].Length;
+        for (int n = 0; n < total; n++) {
+            for (int c = 0; c < this.ChannelCount; c++) {
+                if (channels[c].Length > n) {
+                    samples.Add(channels[c][n]);
+                } else {
+                    samples.Add(0); 
+                }
+            }
+        }
+        this.Samples = samples.ToArray();
+    }
+"@
 
     "public $ClassName(
         UInt16 audioFormat = 3,
@@ -427,8 +466,6 @@ public static RuntimeDefinedParameterDictionary DynamicParameters {
     }            
 }
 "@
-
-    # "public object WaveData { get; set; }"
 ),
 
 # Any operators
@@ -490,12 +527,13 @@ $Body = @(
         dataStream.Close();
         dataStream.Dispose();
         return output;
-    }
+    }    
 
     public byte[] ToArray() {
         MemoryStream waveStream = new MemoryStream();
         BinaryWriter writer = new BinaryWriter(waveStream);
         writer.Write(Encoding.ASCII.GetBytes("RIFF"));
+
         // First gather our chunks and calculate our total length
         uint totalLength = 0;
         byte[] formatChunk = this.FormatChunk();
@@ -507,11 +545,13 @@ $Body = @(
         // minus 8 ( the header)
         // and plus 4 ("WAVE" ) 
         writer.Write((totalLength - 8) + 4);
+        // write our header
         writer.Write(Encoding.ASCII.GetBytes("WAVE"));
-
+        // and each chunk in order
         writer.Write(formatChunk);
         writer.Write(dataChunk);
         
+        // make the output into an array
         byte[] output = waveStream.ToArray();
         waveStream.Close();
         waveStream.Dispose();
@@ -591,14 +631,13 @@ $Body = @(
             }
         }
         return samples.ToArray();
-    }
+    }    
 
-    public double GetSample(long index) {         
+    public double GetSample(long index) {
         if (this.PCM == null) { return 0; }            
         if (this.BlockSize == 0) { return 0;}
 
         int blockCount = this.PCM.Length / this.BlockSize;
-
         double remainder = (double)index % blockCount;
 
         // If we had a negative remainder
@@ -645,7 +684,7 @@ $Body = @(
             // 
             return 0; 
         }
-    }    
+    }
 "@
 
 
@@ -1496,7 +1535,9 @@ $using -replace
 
 
 @"
-$($Modifier -join ' ') $ClassType $ClassName $(if ($Inherit) {':' + ($Inherit -join ', ')}) {
+$($Modifier -join ' ') $ClassType $ClassName $(
+    if ($Inherit) {':' + ($Inherit -join ', ')}
+) {
     $(@(
     $Constructor
     $Property
@@ -1512,4 +1553,3 @@ $($Modifier -join ' ') $ClassType $ClassName $(if ($Inherit) {':' + ($Inherit -j
 
 
 ) -join [Environment]::NewLine
-
