@@ -77,6 +77,54 @@
     )
 
     [double[]]$Stereo | wave -ChannelCount 2 play
+.EXAMPLE
+    $stereo = [Wave.Sound]::new(
+        [double[][]]@(
+            [Wave.Note]::New($a4, '-00:00:01')
+            [Wave.Note]::New($a4+1, '00:00:01')
+        )
+    )
+
+    [double[]]$Stereo | wave -ChannelCount 2 play
+.EXAMPLE
+    $tune = @($c4, $a4, $f4, $e4)
+    $duration = [TimeSpan]::FromSeconds(-0.42)
+    $stereo = [Wave.Sound]::new(
+        [double[][]]@(
+            ,[double[]]@(
+                foreach ($note in $tune) {
+                    [double[]][Wave.Note]::New($note, $duration, 0.1)
+                }                
+            )
+            ,[double[]]@(
+                foreach ($note in $tune) {
+                    [double[]][Wave.Note]::New($note+1, $duration, 0.42)
+                }                
+            )            
+        )
+    )
+
+    [double[]]$Stereo | wave -ChannelCount 2 play
+.EXAMPLE
+    $tune = @($c4, $a4, $f4, $e4)
+    $duration = [TimeSpan]'00:00:00.42'
+    [double[]]$right = @(
+        foreach ($note in $tune) {
+            [double[]][Wave.Note]::New($note, $duration * -1)
+        }
+    )
+    [double[]]$Left = @(
+        foreach ($note in $tune) {
+            [double[]][Wave.Note]::New($note, $duration * -1)
+        }
+    )
+    
+    [double[]][Wave.Sound]::new(
+        [double[][]]@(
+            ,$right     
+            ,$left                       
+        )
+    ) | wave -ChannelCount 2 play
 #>
 
 param(
@@ -1001,7 +1049,7 @@ foreach ($method in 'Add','Subtract', 'Multiply', 'Divide') {
             samples.Count == 0 |
             newRate == 0 |
             oldRate == 0
-        ) { yield break; }        
+        ) { yield break; }
                 
         double start;
         double end;
