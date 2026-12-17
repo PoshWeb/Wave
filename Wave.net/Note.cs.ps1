@@ -44,21 +44,31 @@ $Modifier = 'public',
 @"
     public $ClassName(Frequency frequency) {
         this.Frequency = new Frequency[] { frequency };
-        this.Duration = TimeSpan.FromSeconds(0.42);
+        this.Duration = TimeSpan.FromSeconds($ClassName.Tempo.TotalSeconds);
     }
 "@
 
-    @"
+@"
 public $ClassName(Frequency[] frequency) {
     this.Frequency = frequency;
-    this.Duration = TimeSpan.FromSeconds(0.42);
+    this.Duration = TimeSpan.FromSeconds($ClassName.Tempo.TotalSeconds);
 }
 "@
 
-    "public $ClassName(Frequency[] frequency, TimeSpan duration) {
+@"
+public $ClassName(Frequency[] frequency, TimeSpan duration) {
         this.Frequency = frequency;
         this.Duration = duration;
-    }"
+    }
+"@
+
+@"
+    public $ClassName(Frequency[] frequency, TimeSpan duration, double volume = 0.42) {
+        this.Frequency = frequency;
+        this.Duration = duration;
+        this.Volume = volume;
+    }
+"@
 
 @"    
     public $ClassName(IDictionary dictionary) {
@@ -203,7 +213,7 @@ public IDictionary Parameters {
         OrderedDictionary myParameters = new OrderedDictionary(StringComparer.OrdinalIgnoreCase);
         
         foreach (var property in this.GetType().GetProperties()) {
-            if (! property.CanWrite || ! property.CanWrite) { continue; }            
+            if (! property.CanWrite || ! property.CanWrite) { continue; }
             bool shouldInclude = false;
             foreach (var attribute in property.GetCustomAttributes(false)) {
                 if (attribute is ParameterAttribute) {
@@ -279,7 +289,7 @@ public static List<ParameterMetadata> ParameterMetadata {
         }
         
         return parameters;
-    }            
+    }
 }
     
 public static RuntimeDefinedParameterDictionary DynamicParameters {
@@ -312,6 +322,24 @@ public static RuntimeDefinedParameterDictionary DynamicParameters {
     }            
 }
 "@
+
+
+@"
+static TimeSpan _tempo = TimeSpan.FromSeconds(60/128);
+
+/// <summary>
+/// Globally Available Tempo.
+/// This serves as the default setting when creating notes from frequencies.
+/// </summary>
+public static TimeSpan Tempo {
+    get {
+        return _tempo;
+    }
+    set {
+        _tempo = value;
+    }
+}
+"@
 ),
 
 # Any operators
@@ -330,48 +358,47 @@ $Operators = @(
                 "/// </summary>"
             }
             "$Signature operator $operator($($Operands -join ', ')) $body"
-        ) -join [Environment]::NewLine
-        
+        ) -join [Environment]::NewLine        
     }
 
     $implicit = @{Signature = "public static implicit"}
     $explicit = @{Signature = "public static explicit"}
 
     # Implicit and Explicit conversions
-    operator @implicit -Operator "double[]" -Operands @(
+    operator @explicit -Operator "double[]" -Operands @(
         "$ClassName other"
     ) -Body @"
-    {        
+    {
         return other.Samples;
     }
 "@  -Summary 'A note as a `double[]` is it''s samples'
     
-    operator @implicit -Operator "TimeSpan" -Operands @(
+    operator @explicit -Operator "TimeSpan" -Operands @(
         "$ClassName other"
     ) -Body "{
         return other.Duration;
     }" -Summary 'A Note as a `TimeSpan` is the duration'    
 
-    operator @implicit -Operator "Frequency" -Operands @(
+    operator @explicit -Operator "Frequency" -Operands @(
         "$ClassName other"
     ) -Body "{
         return other.Frequency[0];
     }" -Summary 'A Note as a `Frequency` is the first frequency'
 
-    operator @implicit -Operator "Frequency[]" -Operands @(
+    operator @explicit -Operator "Frequency[]" -Operands @(
         "$ClassName other"
     ) -Body "{
         return other.Frequency;
     }" -Summary 'A Note as a `Frequency[]` is all the frequencies'
     
 
-    operator @implicit -Operator "OrderedDictionary" -Operands @(
+    operator @explicit -Operator "OrderedDictionary" -Operands @(
         "$ClassName other"
     ) -Body "{
         return (OrderedDictionary)other.Parameters;
     }" -Summary "A Note as a OrderedDictionary is the Parameters."
 
-    operator @implicit -Operator "Hashtable" -Operands @(
+    operator @explicit -Operator "Hashtable" -Operands @(
         "$ClassName other"
     ) -Body @"
     {
@@ -400,7 +427,7 @@ $Members = @(
         public override string ToString () {            
             StringBuilder sb = new StringBuilder();
 
-            for (int n = 0; n < this.Frequency.Length; n++) {                
+            for (int n = 0; n < this.Frequency.Length; n++) {
                 sb.Append(this.Frequency[n].Letter);
                 if (n != (this.Frequency.Length - 1)) {
                     sb.Append(",");
@@ -555,9 +582,6 @@ foreach ($waveType in 'Sine', 'Triangle', 'Square', 'Sawtooth') {
 "@
 )
 )
-
-
-
 
 @(
 # A little preprocessor directive changes the line and file name
