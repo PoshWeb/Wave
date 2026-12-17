@@ -325,7 +325,7 @@ public static RuntimeDefinedParameterDictionary DynamicParameters {
 
 
 @"
-static TimeSpan _tempo = TimeSpan.FromSeconds(60/128);
+static TimeSpan _tempo;
 
 /// <summary>
 /// Globally Available Tempo.
@@ -333,6 +333,9 @@ static TimeSpan _tempo = TimeSpan.FromSeconds(60/128);
 /// </summary>
 public static TimeSpan Tempo {
     get {
+        if (_tempo.TotalSeconds == 0) {
+            _tempo = TimeSpan.FromSeconds((double)60.0/(double)128.0);
+        }
         return _tempo;
     }
     set {
