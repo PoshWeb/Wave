@@ -96,7 +96,6 @@
     'PSAvoidAssignmentToAutomaticVariable', '', Justification='We need $this to work'
 )]
 param(
-
 # The arguments to pass to Wave.
 # This is a flexible syntax that lets you make music from the command line.
 
@@ -128,21 +127,6 @@ $ArgumentList,
 [PSObject]
 $InputObject,
 
-# The number of channels
-[Alias('Channels','CC')]
-[uint16]
-$ChannelCount = 1,
-
-# The bits per sample
-[Alias('BPS')]
-[uint16]
-$BitsPerSample = 32,
-
-# The sample rate, in hertz
-[uint32]
-[Alias('Rate','SR')]
-$SampleRate = 44100,
-
 # Audio format (2 bytes) (1: PCM integer, 3: IEEE 754 float)
 [ValidateScript({
     if ($_ -notin 1,3) {
@@ -154,6 +138,20 @@ $SampleRate = 44100,
 [uint16]
 $AudioFormat = 3,
 
+# The number of channels
+[Alias('CC')]
+[uint16]
+$ChannelCount = 1,
+
+# The sample rate, in hertz
+[uint32]
+[Alias('Rate','SR')]
+$SampleRate = 44100,
+
+# The bytes per second.
+[uint32]
+$BytesPerSecond,
+
 # The block size.
 # This is minimum number of bytes used to store each sample in each channel.
 # If not provided, it will be computed 
@@ -161,9 +159,10 @@ $AudioFormat = 3,
 [uint16]
 $BlockSize,
 
-# The bytes per second.
-[uint32]
-$BytesPerSecond,
+# The bits per sample
+[Alias('BPS')]
+[uint16]
+$BitsPerSample = 32,
 
 # The path to a wave file.
 # If this is provided, 
@@ -188,6 +187,12 @@ $Url,
 [Alias('Sample')]
 [double[]]
 $Samples,
+
+# A series of channels.
+# These will be interleved and converted into data
+[Alias('Channels', 'Stereo')]
+[double[][]]
+$Channel,
 
 # The sample data as a byte array.
 [Alias('PulseControlModulation','Data')]
@@ -541,11 +546,16 @@ if ($url) {
 }
 
 # If we have gotten this far, 
-# we are going to create a wave from scratch.
+# we are going to make a wave.
 
 # Create a new memory stream.
-
 $waveStream = [IO.MemoryStream]::new()
+
+# If we have channels 
+if ($Channel -and -not $samples) {
+    $channelCount = $Channel.Count    
+    $samples = [Wave.Sound]::new($Channel).Samples
+}
 
 # If the audio format is `3` (IEEE float), 
 # and the bits per sample is less than 32
@@ -565,9 +575,7 @@ if (-not $BytesPerSecond) {
 }
 
 # If we have been provided samples, but not PCM data
-if ($samples -and -not $PCM) {
-            
-
+if ($samples -and -not $PCM) {            
     if ($samples.Length -gt 256kb) {
         $progress = [Ordered]@{
             ID=Get-Random;
