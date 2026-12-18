@@ -88,9 +88,24 @@ $Modifier = 'public',
 "@
 
 @"    
-    public $ClassName(IDictionary dictionary) {
+    public $ClassName(IDictionary dictionary) {        
         this.Parameters = dictionary;
+
     }
+"@
+
+@"
+    public $ClassName(PSObject psObject) {
+        if (psObject == null) { return; }
+        OrderedDictionary toSet = new OrderedDictionary(StringComparer.OrdinalIgnoreCase);
+        foreach (var metadata in $ClassName.ParameterMetadata) {
+            if (psObject.Properties[metadata.Name] != null) {
+                toSet[metadata.Name] = psObject.Properties[metadata.Name].Value;
+            }
+        }
+        this.Parameters = toSet;
+    }
+
 "@
 ),
 
@@ -557,20 +572,6 @@ foreach ($waveType in 'Sine', 'Triangle', 'Square', 'Sawtooth') {
 }
 
 @"
-    public static IEnumerable<double> Sum(params List<List<double>> samples) {
-        if (samples.Count == 0) { yield break; }
-        int totalSamples = samples[0].Count;
-        for (int i = 0; i < totalSamples; i++) {            
-            double total = 0;
-            for (int s = 0; s < samples.Count; s++) {
-                total += samples[s][i % samples[s].Count];
-            }
-            yield return total;
-        }        
-    }
-"@
-
-@"
 
         /// Synchronizes the note and its samples     
         public IEnumerable<double> GetSamples() {
@@ -597,7 +598,7 @@ foreach ($waveType in 'Sine', 'Triangle', 'Square', 'Sawtooth') {
                     );
                 }
                 
-                foreach (double sample in $ClassName.Sum(allSamples)) {
+                foreach (double sample in WaveMath.Add(allSamples)) {
                     yield return sample;
                 }                
                 yield break;
