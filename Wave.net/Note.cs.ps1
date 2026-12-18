@@ -204,6 +204,12 @@ This is required in order to generate multi-channel audio correctly.
 It defaults to 1 (mono)
 '@
 
+    parameter Metadata IDictionary -Alias 'M' -Default (
+        'new OrderedDictionary(StringComparer.OrdinalIgnoreCase)'
+    ) -Summary @'
+Any metadata
+'@  
+
 @"
 
 double[] _samples = null;
@@ -445,17 +451,25 @@ $Members = @(
         # Custom stringification
 @'
         public override string ToString () {            
-            StringBuilder sb = new StringBuilder();
-
+            StringBuilder sb = new StringBuilder();            
             for (int n = 0; n < this.Frequency.Length; n++) {
                 sb.Append(this.Frequency[n].Letter);
                 if (n != (this.Frequency.Length - 1)) {
                     sb.Append(",");
                 }
-            }            
+            }                        
+            sb.Append(" @ ");
 
-            sb.Append("@");
-            sb.Append(this.Duration.TotalSeconds);            
+            if (this.Time != null) {
+                sb.Append(this.Time.ToString());
+                sb.Append(" --> ");
+                sb.Append(
+                    (this.Time + this.Duration).ToString()
+                );
+            } else {
+                sb.Append(this.Duration.TotalSeconds); 
+            }
+            
             return sb.ToString();
         }
 '@
@@ -490,7 +504,7 @@ foreach ($waveType in 'Sine', 'Triangle', 'Square', 'Sawtooth') {
                 WaveMath.Add(allSamples)
             );            
 
-            int sampleNumber = 0;                
+            int sampleNumber = 0;
             if (this.Envelope != null && this.Envelope.Length > 0) {
                 
                 foreach (double sample in samples) {
