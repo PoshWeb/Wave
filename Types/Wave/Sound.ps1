@@ -13,7 +13,7 @@ param()
 # and split on whitespace to get a sequence of instruments
 $Instruments = @(
     foreach ($arg in $args) {
-        $arg -replace '[\.<>]' -split '\s+'         
+        $arg -replace '[\.<>]' -split '\s+'
     }
 )
 
@@ -98,8 +98,7 @@ $noteSequence = @(foreach ($note in $Melody) {
     if ($note -is [Collections.IDictionary]) {
         $noteTable += $note
     } else {
-        foreach ($prop in $note.psobject.properties) {
-            if ($prop -isnot [psnoteproperty]) { continue }
+        foreach ($prop in $note.psobject.properties) {            
             if (-not $prop.IsInstance) { continue }
             $noteTable[$prop.Name] = $note.($prop.Name)
         }
@@ -222,17 +221,24 @@ $NewWaves = @()
         # Now that our instruments are natively polyphonic
         # we can just pass our list of frequencies
         $note = [Ordered]@{} + $noteSequence[$index]
+        
+        $waveNote = [Wave.Note]::New()
+        $waveNote.Parameters = $note
+        $waveNote.Frequency = $note.Frequency = $frequencyList
 
-        $note.Frequency = $frequencyList
-
+        if (-not $waveNote.Weights) {
+            $note.Weights = $currentWave.Weights
+        }
         if (-not $note.Weights) {
             $note.Weights = $currentWave.Weights
         }
 
         $note['Instrument'] = $Instrument
+        $waveNote.Instrument = $instrument
         
         $NewMelody += @(
-            [PSCustomObject]([Ordered]@{PSTypeName='Note'} + $note)
+            $waveNote
+            #[PSCustomObject]([Ordered]@{PSTypeName='Note'} + $note)
         )
 
         $NewMelody[-1].Frequency = @(
@@ -263,7 +269,7 @@ $NewWaves = @()
         # Even if we have already cached the note, 
         # we still want to log that we want to play it.
         $null = $events.GenerateEvent(
-            'Note', $currentWave, @($friendly), [PSCustomObject]$noteData
+            'Note', $currentWave, @($noteData, $waveNote), [PSCustomObject]$noteData
         )
 
         if (-not $WaveCache[$cacheKey]) {
@@ -337,10 +343,6 @@ $NewWaves = @()
 # Last but not least: complete our progress bars
 $progress.Activity = "Encoding"
 Write-Progress @progress
-
-if ($currentWave.Duration.TotalSeconds) {
-    [byte[]]$newBytes = @($currentWave.Data;$NewBytes)
-}
 
 $newWave = wave @waveSplat -PCM $NewBytes
 $newWave.Melody = $NewMelody
