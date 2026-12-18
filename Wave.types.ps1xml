@@ -64,6 +64,11 @@ Octave</Value>
     </Members>
   </Type>
   <Type>
+    <Name>Melody</Name>
+    <Members>
+    </Members>
+  </Type>
+  <Type>
     <Name>Note</Name>
     <Members>
       <MemberSet>
