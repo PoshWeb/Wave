@@ -49,16 +49,24 @@ $Modifier = 'public',
 "@
 
 @"
-public $ClassName(Frequency[] frequency) {
-    this.Frequency = frequency;
-    this.Duration = TimeSpan.FromSeconds($ClassName.Tempo.TotalSeconds);
-}
+    public $ClassName(Frequency[] frequency) {
+        this.Frequency = frequency;
+        this.Duration = TimeSpan.FromSeconds($ClassName.Tempo.TotalSeconds);
+    }
 "@
 
 @"
-public $ClassName(Frequency[] frequency, TimeSpan duration) {
+    public $ClassName(Frequency[] frequency, TimeSpan duration) {
         this.Frequency = frequency;
         this.Duration = duration;
+    }
+"@
+
+@"
+    public $ClassName(Frequency[] frequency, TimeSpan duration, TimeSpan time) {
+        this.Frequency = frequency;
+        this.Duration = duration;
+        this.Time = time;
     }
 "@
 
@@ -66,6 +74,15 @@ public $ClassName(Frequency[] frequency, TimeSpan duration) {
     public $ClassName(Frequency[] frequency, TimeSpan duration, double volume = 0.42) {
         this.Frequency = frequency;
         this.Duration = duration;
+        this.Volume = volume;
+    }
+"@
+
+@"
+    public $ClassName(Frequency[] frequency, TimeSpan duration, TimeSpan time, double volume = 0.42) {
+        this.Frequency = frequency;
+        this.Duration = duration;
+        this.Time = time;
         this.Volume = volume;
     }
 "@
