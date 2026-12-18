@@ -16,7 +16,16 @@
 .NOTES
 
 .EXAMPLE
-    $melody = [Wave.Melody]::New(
+    $time = [TimeSpan]'00:00:00.42'
+
+    $notes = foreach ($note in $c3, $a3, $f3, $e3) {
+        [Wave.Note]::New($Note, $time)
+    }
+
+    $melody = [Wave.Melody]::New($notes)
+    wave -Samples $melody playsync
+
+    $melody = [Wave.Melody]::New($notes)
         @(
             $time = [TimeSpan]'00:00:00.42'        
             foreach ($note in $c3, $a3, $f3, $e3) {
@@ -144,7 +153,11 @@ $Modifier = 'public',
     "public $ClassName() { }"
 
 @"
-    public $ClassName(List<object> notes) { this.Notes = notes.ToArray(); }
+    public $ClassName(params List<object> notes) { this.Notes = notes.ToArray(); }
+"@
+
+@"
+    public $ClassName(Note[] notes) { this.Notes = notes; }
 "@
 
 @"    
@@ -162,16 +175,24 @@ $Modifier = 'public',
         [string]$Set, 
         [string[]]$Alias, 
         [string]$Default,
-        [string[]]$Invalidate
+        [string[]]$Invalidate,
+        [string]$FieldName,
+        [string]$Summary
     ) {
 
-$inner = '_' + 
-    $name.Substring(0,1).ToLower() +
-    $name.Substring(1);
+$inner = 
+    if ($FieldName) {
+        $FieldName
+    } else {
+        '_' + 
+            $name.Substring(0,1).ToLower() +
+                $name.Substring(1)
+    }
 
 $Body = @(
     if (-not $Get) { "get { return $inner; }"}
-    else {"get { $get }"}
+    else { "get { $get }" }
+
     if (-not $set) {
         "set { $inner = value; $(
             if ($Invalidate) {foreach ($invalid in $invalidate) {
@@ -183,6 +204,15 @@ $Body = @(
 )
 
 @(
+if ($Summary) {
+    '/// ' +(@(
+        "<summary>"
+        $Summary
+        "</summary>"
+    ) -split '(?>\r\n|\n)' -join (
+        [Environment]::NewLine + '/// '
+    ))
+}
 "$Type $inner$(if ($Default) { " = $Default"});"
 "[Parameter(ValueFromPipelineByPropertyName=true)]"
 if ($Alias) { "[Alias(`"$($alias -join '", "')`")]"}
@@ -193,7 +223,15 @@ if ($Alias) { "[Alias(`"$($alias -join '", "')`")]"}
 
     $dirty = @{Invalidate='_samples'}
 
-    parameter Notes object[] @dirty -Alias 'N', 'Note'    
+    parameter Notes object[] @dirty -Alias 'N', 'Note' -Summary @'
+The notes in the melody
+'@
+
+    parameter Metadata IDictionary -Alias 'M' -Default (
+        'new OrderedDictionary(StringComparer.OrdinalIgnoreCase)'
+    ) -Summary @'
+Any metadata
+'@
 
 @"
 
@@ -335,6 +373,16 @@ $Operators = @(
         left.Notes = notes.ToArray();
         return left;        
     }" -Summary 'Adding a note to a melody is just that easy'
+    
+    operator @addition -Operands @(
+        "$ClassName left", "object[] right"
+    ) -Body "{
+        List<object> notes = new List<object>();
+        notes.AddRange(left.Notes);
+        notes.AddRange(right);
+        left.Notes = notes.ToArray();
+        return left;        
+    }" -Summary 'A melody can contain more than just notes'
 
     operator @addition -Operands @(
         "$ClassName left", "object right"
@@ -356,11 +404,16 @@ $Members = @(
 @'
         public bool Equals(double other) { return false; }
 '@
+
+        # Addition
+@"
+"@
+        
         # Custom stringification
 @'
         public override string ToString () {
             StringBuilder builder = new StringBuilder();
-            builder.AppendJoin(" ", this.Notes);
+            builder.AppendJoin(Environment.NewLine, this.Notes);
             return builder.ToString();
         }        
 
