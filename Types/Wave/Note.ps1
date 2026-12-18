@@ -39,10 +39,10 @@ $divisor = 1
 # And we need to determine a base tempo to do so.
 # If we have a BPM timespan
 if ($this.BPM -is [TimeSpan]) {
-    $BaseTempo = $this.BPM # this is our base temp
+    [Wave.Note]::Tempo = $BaseTempo = $this.BPM # this is our base temp
 } else {
     # Otherwise, default to 128 bpm.    
-    $BaseTempo = [TimeSpan]::FromSeconds(60/128)
+    [Wave.Note]::Tempo = $BaseTempo = [TimeSpan]::FromSeconds(60/128)
 }
 
 $volumeDivisor = 1
@@ -636,7 +636,7 @@ for ($matchIndex = 0; $matchIndex -lt $allMatches.Count; $matchIndex++) {
 #endregion Interpreter
 
 #region Output
-
+$richMelody = [Wave.Melody]::new()
 # Now that we have all of our states, 
 # all that is left to do is output the results of our interpreter
 $melody = for ($matchIndex = 0; $matchIndex -lt $allMatches.Length; $matchIndex++) {
@@ -655,7 +655,9 @@ $melody = for ($matchIndex = 0; $matchIndex -lt $allMatches.Length; $matchIndex+
             }
         }
         # it's part of our melody
+        # [Wave.Note]::New($match.State)
         $match.State # and we should output it.
+        $richMelody.Notes += [Wave.Note]::new($match.State)
     }
     # Otherwise, if the match had nested states
     elseif ($match.State.States) 
@@ -677,6 +679,8 @@ $melody = for ($matchIndex = 0; $matchIndex -lt $allMatches.Length; $matchIndex+
                 }
                 # Emit the nested note.
                 $nested
+
+                $richMelody.Notes += [Wave.Note]::new($nested)
             }
         }
     }
@@ -689,6 +693,16 @@ $null = [Runspace]::DefaultRunspace.Events.GenerateEvent(
     [Ordered]@{
         Input = $args
         Melody = $melody
+    }
+)
+
+$null = [Runspace]::DefaultRunspace.Events.GenerateEvent(
+    'Melody', 
+    $currentWave,
+    $args,
+    [Ordered]@{
+        Input = $args
+        Melody = $richMelody
     }
 )
 
