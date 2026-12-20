@@ -1,11 +1,19 @@
 <#
 .SYNOPSIS
-    Gets Wave Data
+    Gets Wave Samples
 .DESCRIPTION
-    Gets the byte[] describing a wave.
+    Gets the samples in a Wave.
+    
+    This is the amplitude of the sound at a given moment in time.
 #>
 [CmdletBinding()]
 param()
+
+if ($this.GetType -and 
+    $this.GetType().GetProperty("Samples")
+) {
+    return ,$this.GetType().GetProperty("Samples").GetValue($this)
+}
 
 # If we have not cached our data chunk
 if (-not $this.'#data') {

@@ -12,7 +12,17 @@ param(
 $Samples
 )
 
-$BitsPerSample = 
+$baseProperty = if ($this.GetType) {
+    $this.GetType().GetProperty("Samples")
+}
+
+if ($baseProperty.CanWrite) {
+    return ,$this.GetType().GetProperty("Samples").SetValue(
+        $this, $Samples
+    )
+}
+
+$BitsPerSample =
     if ($this.BitsPerSample) { $this.BitsPerSample } 
     else { 32 }
 
