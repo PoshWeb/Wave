@@ -8428,12 +8428,20 @@ if (-not $this.'#fmt') {
         <GetScriptBlock>
                         &lt;#
 .SYNOPSIS
-    Gets Wave Data
+    Gets Wave Samples
 .DESCRIPTION
-    Gets the byte[] describing a wave.
+    Gets the samples in a Wave.
+    
+    This is the amplitude of the sound at a given moment in time.
 #&gt;
 [CmdletBinding()]
 param()
+
+if ($this.GetType -and 
+    $this.GetType().GetProperty("Samples")
+) {
+    return ,$this.GetType().GetProperty("Samples").GetValue($this)
+}
 
 # If we have not cached our data chunk
 if (-not $this.'#data') {
@@ -8492,7 +8500,17 @@ param(
 $Samples
 )
 
-$BitsPerSample = 
+$baseProperty = if ($this.GetType) {
+    $this.GetType().GetProperty("Samples")
+}
+
+if ($baseProperty.CanWrite) {
+    return ,$this.GetType().GetProperty("Samples").SetValue(
+        $this, $Samples
+    )
+}
+
+$BitsPerSample =
     if ($this.BitsPerSample) { $this.BitsPerSample } 
     else { 32 }
 
@@ -8585,7 +8603,7 @@ return $this.metadata.Software
     
     `Wave $Version https://github.com/PoshWeb/Wave`
 #&gt;
-param([int]$Software)
+param([string]$Software)
 
 $metadata = $this.metadata
 $metadata.Software = "$Software"
