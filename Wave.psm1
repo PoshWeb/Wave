@@ -14,7 +14,7 @@ if (-not ('Wave.Frequency' -as [type])) {
                 foreach ($source in Get-ChildItem -Path (
                     Join-Path $PSScriptRoot Wave.net
                 ) -Filter *.cs.ps1) {
-                    & $source
+                    & $source.FullName
                 } 
             ) -join [Environment]::NewLine
         }
