@@ -7,31 +7,88 @@ $exports = [Ordered]@{
 
 #endregion Prepare Exports
 #region Compilation
-try {
-    $addTypeSplat = [Ordered]@{
-        TypeDefinition = @(                        
-            foreach ($source in Get-ChildItem -Path (
-                Join-Path $PSScriptRoot Wave.net
-            ) -Filter *.cs.ps1) {
-                & $source
-            } 
-        ) -join [Environment]::NewLine
-    }
-    if ($PSVersionTable.PSVersion.Major -lt 6.0) {
-        $addTypeSplat.ReferencedAssemblies = $waveLinq.Reference
-    }
-    Add-Type @addTypeSplat -ErrorAction SilentlyContinue -ErrorVariable compilationErrors
-} catch {
-    Write-Warning "$($_)"
-    foreach ($err in $compilationErrors) {
-        if ($err.Exception -and $err.Exception.GetType().FullName -ne
-            'System.Management.Automation.CmdletInvocationExcepton'
-        ) {
-            Write-Warning "$err"
-        }        
-    }
+if (-not ('Wave.Frequency' -as [type])) {
+    try {    
+        $addTypeSplat = [Ordered]@{
+            TypeDefinition = @(                        
+                foreach ($source in Get-ChildItem -Path (
+                    Join-Path $PSScriptRoot Wave.net
+                ) -Filter *.cs.ps1) {
+                    & $source
+                } 
+            ) -join [Environment]::NewLine
+        }
+        if ($PSVersionTable.PSVersion.Major -lt 6.0) {
+            $addTypeSplat.ReferencedAssemblies = @(
+                [object].Assembly
+                [PSObject].Assembly
+                [Numerics.Vector2].Assembly
+                [Collections.Generic.List[double]].Assembly
+            )                
+        }
+        Add-Type @addTypeSplat -ErrorAction SilentlyContinue -ErrorVariable compilationErrors
+    } catch {
+        Write-Warning "$($_)"
+        foreach ($err in $compilationErrors) {
+            if ($err.Exception -and $err.Exception.GetType().FullName -ne
+                'System.Management.Automation.CmdletInvocationExcepton'
+            ) {
+                Write-Warning "$err"
+            }
+        }
+    }        
 }
 #endregion Compilation
+
+#region TypeData
+
+# Wave (mostly) works with any object that calls itself a `Wave`.
+
+# We want each `Wave.Sound` to be able to do everything `Wave`
+# can do, but to use it's more efficient properties instead
+# So we check for sound type data
+$soundTypeData = Get-TypeData -TypeName Wave.Sound
+# and wave type data
+$waveTypeData = Get-TypeData -TypeName Wave
+
+# If there is not yet sound type data
+if (-not $soundTypeData) {
+    # create it
+    $soundTypeData = [Management.Automation.Runspaces.TypeData]::new('Wave.Sound')
+}
+
+# Any member of wave
+foreach ($member in $waveTypeData.Members.GetEnumerator()) {    
+    # that is not `DefaultDisplay`
+    if ($member.Key -eq 'DefaultDisplay') {
+        continue
+    }
+    # should be copied into the sound type
+    if (-not $soundTypeData.Members[$member.Key]) {            
+        $soundTypeData.Members[$member.Key] = $member.Value
+    }    
+}
+
+# Go over each compiled instance property of `Wave.Sound`
+foreach ($soundProperty in [Wave.Sound].GetProperties()) {
+    # and ensure there is not an extended type for that property
+    if ($soundTypeData.Members[$soundProperty.Name]) {
+        $soundTypeData.Members.Remove($soundProperty.Name)
+    }
+}
+
+# Update our sound data
+Update-TypeData -TypeData $soundTypeData -Force
+
+# and update our default display for Wave.Sound
+Update-TypeData -TypeName Wave.Sound -Force -DefaultDisplayPropertySet @(
+    'Channels'
+    'SampleRate'
+    'BitsPerSample'
+    'Duration'
+)
+#endregion TypeData
+
 
 #region Eponym
 
@@ -220,7 +277,7 @@ if ($waveFolder) {
         }
                                             
         [Console]::Write(
-            @(                    
+            @(
                 $waveText * (Get-Random -Minimum 4 -Maximum 32)
             ) -join ''            
         )
