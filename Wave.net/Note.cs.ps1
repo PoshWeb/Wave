@@ -511,7 +511,7 @@ foreach ($waveType in 'Sine', 'Triangle', 'Square', 'Sawtooth') {
         if (this.Duration.TotalSeconds == 0) { yield break; }
         if (this.SampleRate == 0) { yield break; }        
         if (this.ChannelCount == 0) { yield break; }
-        List<List<double>> allSamples = new List<List<double>>();
+        List<double[]> allSamples = new List<double[]>();
         if (
             this.Chords != null &&
             this.Chords.Length > 0
@@ -519,19 +519,19 @@ foreach ($waveType in 'Sine', 'Triangle', 'Square', 'Sawtooth') {
             
             foreach (Frequency frequency in this.Frequency) {                
                 allSamples.Add(                 
-                    new List<double>(
+                    (new List<double>(
                         frequency.$waveType(
                             this.Duration,
                             this.SampleRate,
                             this.Chords,
                             this.Weights
                         )
-                    )
+                    )).ToArray()
                 );
             }
 
             List<double> samples = new List<double>(
-                WaveMath.Add(allSamples)
+                WaveMath.Add(allSamples.ToArray())
             );            
 
             int sampleNumber = 0;
@@ -557,27 +557,27 @@ foreach ($waveType in 'Sine', 'Triangle', 'Square', 'Sawtooth') {
         if (this.Envelope != null && 
             this.Envelope.Length > 0
         ) {
-            foreach (Frequency frequency in this.Frequency) {
+            foreach (Frequency frequency in this.Frequency) {                                    
                 allSamples.Add(
-                    new List<double>(
+                    (new List<double>(
                         frequency.$waveType(this.Duration, this.SampleRate, this.Volume, this.Envelope)
-                    )
+                    )).ToArray()
                 );
             }
 
-            foreach (double sample in WaveMath.Add(allSamples)) {
+            foreach (double sample in WaveMath.Add(allSamples.ToArray())) {
                 yield return sample;
             }
         } else {
             foreach (Frequency frequency in this.Frequency) {
                 allSamples.Add(
-                    new List<double>(
+                    (new List<double>(
                         frequency.$waveType(this.Duration, this.SampleRate, this.Volume, 1)
-                    )
+                    )).ToArray()
                 );
             }
              
-            foreach (double sample in WaveMath.Add(allSamples)) {
+            foreach (double sample in WaveMath.Add(allSamples.ToArray())) {
                 yield return sample;
             }
         }
@@ -604,16 +604,16 @@ foreach ($waveType in 'Sine', 'Triangle', 'Square', 'Sawtooth') {
                     this.Envelope.Length == 0
                 )
             ) {
-                List<List<double>> allSamples = new List<List<double>>();
+                List<double[]> allSamples = new List<double[]>();
                 foreach (Frequency frequency in this.Frequency) {
                     allSamples.Add(
-                        new List<double>(
+                        (new List<double>(
                             frequency.$waveType(this.Duration, this.SampleRate, this.Volume, 1)
-                        )
+                        )).ToArray()
                     );
                 }
                 
-                foreach (double sample in WaveMath.Add(allSamples)) {
+                foreach (double sample in WaveMath.Add(allSamples.ToArray())) {
                     yield return sample;
                 }                
                 yield break;
