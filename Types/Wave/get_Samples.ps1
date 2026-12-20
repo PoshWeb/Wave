@@ -5,6 +5,9 @@
     Gets the samples in a Wave.
     
     This is the amplitude of the sound at a given moment in time.
+.EXAMPLE
+    $samples = wave note cafe samples
+    wave -samples $samples play
 #>
 [CmdletBinding()]
 param()
