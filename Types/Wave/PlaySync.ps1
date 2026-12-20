@@ -45,9 +45,18 @@ if ($IsLinux) {
     if (-not ('Media.SoundPlayer' -as [type])) {
         Add-Type -AssemblyName System.Windows.Extensions
     }    
-    $null = $currentWave.Seek('0', 'begin')
-    $soundPlayer = [Media.SoundPlayer]::new($currentWave)
-    $soundPlayer.PlaySync()
+
+    if ($currentWave -is 'Wave.Sound') {
+        $waveStream = [IO.MemoryStream]::New(
+            $currentWave.ToArray()
+        )
+        $soundPlayer = [Media.SoundPlayer]::new($waveStream)
+        $soundPlayer.Play()
+    } elseif ($currentWave -is [IO.Stream]) {
+        $soundPlayer = [Media.SoundPlayer]::new($currentWave)
+        $soundPlayer.Play()
+        $null = $currentWave.Seek(0, 'Begin')
+    }    
 }
 
 return $this
