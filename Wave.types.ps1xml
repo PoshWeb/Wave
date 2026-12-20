@@ -4218,10 +4218,18 @@ if ($IsLinux) {
 } else {
     if (-not ('Media.SoundPlayer' -as [type])) {
         Add-Type -AssemblyName System.Windows.Extensions
-    }    
-    $soundPlayer = [Media.SoundPlayer]::new($currentWave)
-    $soundPlayer.Play()
-    $null = $currentWave.Seek(0, 'Begin')
+    }
+    if ($currentWave -is 'Wave.Sound') {
+        $waveStream = [IO.MemoryStream]::New(
+            $currentWave.ToArray()
+        )
+        $soundPlayer = [Media.SoundPlayer]::new($waveStream)
+        $soundPlayer.Play()
+    } elseif ($currentWave -is [IO.Stream]) {
+        $soundPlayer = [Media.SoundPlayer]::new($currentWave)
+        $soundPlayer.Play()
+        $null = $currentWave.Seek(0, 'Begin')
+    }       
 }
 return $this
                     </Script>
@@ -4276,9 +4284,18 @@ if ($IsLinux) {
     if (-not ('Media.SoundPlayer' -as [type])) {
         Add-Type -AssemblyName System.Windows.Extensions
     }    
-    $null = $currentWave.Seek('0', 'begin')
-    $soundPlayer = [Media.SoundPlayer]::new($currentWave)
-    $soundPlayer.PlaySync()
+
+    if ($currentWave -is 'Wave.Sound') {
+        $waveStream = [IO.MemoryStream]::New(
+            $currentWave.ToArray()
+        )
+        $soundPlayer = [Media.SoundPlayer]::new($waveStream)
+        $soundPlayer.Play()
+    } elseif ($currentWave -is [IO.Stream]) {
+        $soundPlayer = [Media.SoundPlayer]::new($currentWave)
+        $soundPlayer.Play()
+        $null = $currentWave.Seek(0, 'Begin')
+    }    
 }
 
 return $this
@@ -8517,10 +8534,17 @@ return $this
 .DESCRIPTION
     Gets the SHA256 hash of a wave.
 #&gt;
-[BitConverter]::ToString(
-    [Security.Cryptography.SHA256]::Create().ComputeHash($this)
-) -replace '-'
-$null = $this.Seek('0', 'Begin')
+if ($this -is [IO.Stream]) {
+    [BitConverter]::ToString(
+        [Security.Cryptography.SHA256]::Create().ComputeHash($this)
+    ) -replace '-'
+    $null = $this.Seek('0', 'Begin')
+} elseif ($this.ToArray) {
+    [BitConverter]::ToString(
+        [Security.Cryptography.SHA256]::Create().ComputeHash($this.ToArray())
+    ) -replace '-'
+}
+
                     </GetScriptBlock>
       </ScriptProperty>
       <ScriptProperty>
