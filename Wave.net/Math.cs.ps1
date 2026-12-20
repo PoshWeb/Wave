@@ -65,18 +65,6 @@ foreach ($method in 'Add','Subtract','Multiply', 'Divide') {
             }            
         }
 
-        public static IEnumerable<double> $Method(params List<List<double>> numbers) {
-            if (numbers.Count == 0) { yield break; }
-            int totalNumbers = numbers[0].Count;
-            for (int i = 0; i < totalNumbers; i++) {            
-                double result = numbers[0][i];
-                for (int s = 1; s < numbers.Count; s++) {
-                    result $operator= numbers[s][i % numbers[s].Count];
-                }
-                yield return result;
-            }
-        }
-
         public static IEnumerable<double> $Method(params double[][] numbers) {
             if (numbers.Length == 0) { yield break; }
             int totalNumbers = numbers[0].Length;
