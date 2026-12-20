@@ -60,7 +60,7 @@ $chunks = @(while ($this.Position -lt $this.Length) {
     }
     
     if (-not $chunk.id) {
-        throw "Malformed Chunks (no must have ID)"
+        throw "Malformed Chunks (no identifier)"
     }
 
     # Initialize an array to hold the length
