@@ -22,13 +22,14 @@ $Frequency = 440,
     }
 ),
 
-# The volume
-[double]
-$Volume = $(
+# The volume.
+# If the current wave has set a `volume`, 
+# will use that volume.
+# Otherwise, will default to the default volume
+[double]$Volume = $(
     if ($this.Volume) { $this.Volume }
-    else { 1 / ([Math]::pi * 2)}
+    else { [Wave.Note]::DefaultVolume }
 ),
-
 
 # Dots are technically called "dits"
 # And dashes are technically called "dahs"

@@ -28,14 +28,20 @@ param(
 $Frequency = 440.0,
 
 # The amount of time to generate.
+# If a BPM has been provided, will use that
+# Otherwise, will use the default tempo.
 [Timespan]$Duration = $(
     if ($this.BPM -is [TimeSpan]) {$this.BPM} 
-    else { [TimeSpan]::FromSeconds(60/128) }
+    else {[Wave.Note]::DefaultTempo}
 ),
 
-# The volume
+# The volume.
+# If the current wave has set a `volume`, 
+# will use that volume.
+# Otherwise, will default to the default volume
 [double]$Volume = $(
-    if ($this.Volume) { $this.Volume } else { 1/([Math]::PI * 2) }
+    if ($this.Volume) { $this.Volume }
+    else { [Wave.Note]::DefaultVolume }
 ),
 
 # The start time.
