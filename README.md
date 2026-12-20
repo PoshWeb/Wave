@@ -799,6 +799,14 @@ so we also recommend checking out [RoughDraft](https://github.com/StartAutomatin
 
 It is used as a library and terminal application and can synthesize waves any way you want it.
 
+#### CSound
+
+[CSound](https://csound.com/) is an amazing audio engine.  
+
+It can do much more than we could briefly describe, and works with a simple XML orchestration file.
+
+Wave can generate sounds using `csound` with `wave csound` (if csound is installed).
+
 #### Turtle
 
 [Turtle](https://github.com/PoshWeb/Turtle) is an old language for vector graphics, 
