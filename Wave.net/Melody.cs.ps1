@@ -424,7 +424,15 @@ $Members = @(
 @'
         public override string ToString () {
             StringBuilder builder = new StringBuilder();
-            builder.AppendJoin(Environment.NewLine, this.Notes);
+            // Older C# StringBuilder lacks AppendJoin
+            int index = 0;            
+            for (; index < this.Notes.Length - 1; index++) {
+                builder.Append(this.Notes[index]);
+                builder.Append(Environment.NewLine);
+            }
+            if (this.Notes.Length > index) {
+                builder.Append(this.Notes[index]);
+            }            
             return builder.ToString();
         }        
 
