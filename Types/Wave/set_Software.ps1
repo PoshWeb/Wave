@@ -15,7 +15,7 @@
     
     `Wave $Version https://github.com/PoshWeb/Wave`
 #>
-param([int]$Software)
+param([string]$Software)
 
 $metadata = $this.metadata
 $metadata.Software = "$Software"
