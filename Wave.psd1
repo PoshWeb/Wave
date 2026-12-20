@@ -96,7 +96,7 @@ VariablesToExport = @(
 )
 
 # Aliases to export from this module, for best performance, do not use wildcards and do not delete the entry, use an empty array if there are no aliases to export.
-AliasesToExport = @('wav', '.wav', '〜','🌊', '👋', '🎵', '🎶', '🎼')
+AliasesToExport = @('wav', '.wav', '〜','🌊', '🎵', '🎶', '🎼')
 
 # DSC resources to export from this module
 # DscResourcesToExport = @()
@@ -928,6 +928,7 @@ The high level roadmap is:
 * Support for SoundFont and DLS files
 * Support for MIDI file conversion
 * Improving sampling and sequencing
+* Improving compiled surface area
 * More filters and fun
 * Additional interactivity
 
