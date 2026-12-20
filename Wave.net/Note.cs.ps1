@@ -44,14 +44,16 @@ $Modifier = 'public',
 @"
     public $ClassName(Frequency frequency) {
         this.Frequency = new Frequency[] { frequency };
-        this.Duration = TimeSpan.FromSeconds($ClassName.Tempo.TotalSeconds);
+        this.Duration = TimeSpan.FromSeconds($ClassName.DefaultTempo.TotalSeconds);
+        this.Volume = $ClassName.DefaultVolume;
     }
 "@
 
 @"
     public $ClassName(Frequency[] frequency) {
         this.Frequency = frequency;
-        this.Duration = TimeSpan.FromSeconds($ClassName.Tempo.TotalSeconds);
+        this.Duration = TimeSpan.FromSeconds($ClassName.DefaultTempo.TotalSeconds);
+        this.Volume = $ClassName.DefaultVolume;
     }
 "@
 
