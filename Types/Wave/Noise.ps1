@@ -58,7 +58,11 @@ if (-not $CurrentWave) { $CurrentWave = wave }
 $numberOfSamples = [Math]::Round($Duration.TotalSeconds * $SampleRate * $channelCount) 
 
 # Measure our angles
-$angles = $currentWave.MeasureAngle($Frequency, $SampleRate, $channelCount)
+$angles = foreach ($f in $frequency) {
+    $f = $f -as [Wave.Frequency]   
+    if (-not $f) { continue }
+    $f.ArcLength / ($SampleRate * $channelCount)
+}
 
 # Our object pipeline will consist of three steps:
 

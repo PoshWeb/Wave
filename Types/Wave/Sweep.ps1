@@ -53,7 +53,11 @@ $currentWave = $this
 if (-not $currentWave) { $currentWave = wave }
 if (-not $PSBoundParameters['Frequency']) { $Frequency = 440 }
 
-$fromAngles = $currentWave.MeasureAngle($Frequency, $SampleRate, $channelCount)
+$fromAngles = foreach ($f in $frequency) {
+    $f = $f -as [Wave.Frequency]   
+    if (-not $f) { continue }
+    $f.ArcLength / ($SampleRate * $channelCount)
+}
 
 $toAngles = foreach ($from in $fromAngles) {
     $from * [Math]::Pow(2, (($Distance * -1.0)/12))    
