@@ -3360,19 +3360,20 @@ $divisor = 1
 # And we need to determine a base tempo to do so.
 # If we have a BPM timespan
 if ($this.BPM -is [TimeSpan]) {
-    [Wave.Note]::Tempo = $BaseTempo = $this.BPM # this is our base temp
+    [Wave.Note]::DefaultTempo = $BaseTempo = $this.BPM # this is our base temp
 } else {
     # Otherwise, default to 128 bpm.    
-    [Wave.Note]::Tempo = $BaseTempo = [TimeSpan]::FromSeconds(60/128)
+    [Wave.Note]::DefaultTempo = $BaseTempo = [TimeSpan]::FromSeconds(60/128)
 }
 
 $volumeDivisor = 1
 
-$baseVolume = if ($this.Volume) {
-    $this.Volume
-} else {
-    1/([Math]::PI * 2)
-}
+[Wave.Note]::DefaultVolume = $baseVolume = 
+    if ($this.Volume) {    
+        $this.Volume
+    } else {
+        1/([Math]::PI * 2)
+    }
 
 # Collect our list of letter note frequencies  
 $noteFrequency = $currentWave.NoteFrequency
@@ -3648,7 +3649,8 @@ filter switchState {
             if ($currentWave.Instrument) {
                 $newWave.Instrument = $currentWave.Instrument
             }
-            $state.States = $newWave.DECPS($decSequence, -1, $BaseTempo).Melody
+            $decWave = $newWave.DECPS($decSequence, -1, $BaseTempo)
+            $state.States = $decWave.Melody
         }
         # Notemoji time signatures are captured into a state named Time1_N
         '^Time1_\d+$' {
@@ -3700,7 +3702,6 @@ filter switchState {
             }
         }
         '^Range$' {
-
             $previous = 
                 $state.MatchNumber | lookBehind | Select-Object -First 1
 
