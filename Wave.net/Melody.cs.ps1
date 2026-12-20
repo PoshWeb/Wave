@@ -153,15 +153,26 @@ $Modifier = 'public',
     "public $ClassName() { }"
 
 @"
-    public $ClassName(params List<object> notes) { this.Notes = notes.ToArray(); }
+    public $ClassName(params object[] notes) { this.Notes = notes; }
 "@
 
 @"
-    public $ClassName(Note[] notes) { this.Notes = notes; }
+    public $ClassName(params Note[] notes) { this.Notes = notes; }
 "@
 
 @"    
-    public $ClassName(IDictionary dictionary) { this.Parameters = dictionary; }
+    public $ClassName(IDictionary dictionary) { this.Parameters = dictionary; }    
+"@
+
+@"
+    public $ClassName(PSObject psObject) {
+        if (psObject == null) { return; }
+        OrderedDictionary toSet = new OrderedDictionary(StringComparer.OrdinalIgnoreCase);
+        foreach (var psProperty in psObject.Properties) {            
+            toSet[psProperty.Name] = psProperty.Value;            
+        }        
+        this.Parameters = toSet;
+    }
 "@
 ),
 
