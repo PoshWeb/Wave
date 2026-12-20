@@ -90,7 +90,6 @@ $Modifier = 'public',
 @"    
     public $ClassName(IDictionary dictionary) {        
         this.Parameters = dictionary;
-
     }
 "@
 
@@ -363,21 +362,35 @@ public static RuntimeDefinedParameterDictionary DynamicParameters {
 
 
 @"
-static TimeSpan _tempo;
+static TimeSpan _defaultTempo = TimeSpan.FromSeconds((double)60.0/(double)128.0);
 
 /// <summary>
-/// Globally Available Tempo.
+/// Shared Default Tempo.
 /// This serves as the default setting when creating notes from frequencies.
 /// </summary>
-public static TimeSpan Tempo {
-    get {
-        if (_tempo.TotalSeconds == 0) {
-            _tempo = TimeSpan.FromSeconds((double)60.0/(double)128.0);
-        }
-        return _tempo;
+public static TimeSpan DefaultTempo {
+    get {        
+        return _defaultTempo;
     }
     set {
-        _tempo = value;
+        _defaultTempo = value;
+    }
+}
+"@
+
+@"
+static double _defaultVolume = 0.42;
+
+/// <summary>
+/// Shared Default Volume.
+/// This serves as the default volume setting when creating notes.
+/// </summary>
+public static double DefaultVolume {
+    get {        
+        return _defaultVolume;
+    }
+    set {
+        _defaultVolume = value;
     }
 }
 "@
