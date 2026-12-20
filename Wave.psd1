@@ -12,7 +12,7 @@
 RootModule = 'Wave.psm1'
 
 # Version number of this module.
-ModuleVersion = '0.1.1'
+ModuleVersion = '0.2'
 
 # Supported PSEditions
 # CompatiblePSEditions = @()
@@ -136,9 +136,10 @@ PrivateData = @{
         # RequireLicenseAcceptance = $false
 
         # External dependent modules of this module
-        # ExternalModuleDependencies = @()
-
-        PSIntro = @'
+        # ExternalModuleDependencies = @()        
+    } # End of PSData hashtable
+    
+    PSIntro = @'
 ## Making Waves with PowerShell
 
 Wave is a wonderful module that lets you make music in PowerShell.
@@ -868,7 +869,6 @@ wave -Stereo $channels play
 As you can see and hear, we can do quite a lot with `Wave`.
 '@
 
-    } # End of PSData hashtable    
 
     Tips = @(
         'Sweeps are sweet'
@@ -937,32 +937,20 @@ Please star this repo to stay up to date, and look forward to new tools in the n
     Projects = @'
 ### Awesome AV Projects
 
-There are a lot of awesome audio visual projects out there.
+There are a lot of awesome open source audio visual projects out there.
 
-We'd love to highlight a few of them
+We'd love to highlight a few of them:
 
-#### Strudel
-
-[Strudel](https://strudel.cc) is an interactive music web REPL.
-
-It allows you to experiment with audio in a browser and is an incredibly flexible interactive synthesizer.
-
-You can export anything you make in Strudel to a `.wav` file, and work with it in Wave.
-
-#### FFMpeg + RoughDraft
-
-[ffmpeg](https://ffmpeg.org) is a swiss army knife for media manipulation.
-
-It can easily convert audio formats to and from `.wav`, and provides a number of audio filters that Wave does not yet support.
-
-FFMpeg can be a little hard to work with, 
-so we also recommend checking out [RoughDraft](https://github.com/StartAutomating/RoughDraft)
-
-#### FluidSynth
-
-[FluidSynth](https://www.fluidsynth.org/) is the synthesizer living underneath almost every audio app.
-
-It is used as a library and terminal application and can synthesize waves any way you want it.
+|Name|Description|Website|Repository|
+|-|-|
+|CSound|Sound and Music Computing|https://csound.com/|https://github.com/csound/csound|
+|Cycletron|Live coding for music, built on Rust|https://cycletron.naderlabs.io/play|https://github.com/nukleas/cycletron|
+|ffmpeg|Overpowered media multitool|https://ffmpeg.org|https://github.com/FFmpeg/FFmpeg|
+|FluidSynth|Supremly powerful synthizer|https://www.fluidsynth.org/|https://github.com/FluidSynth/fluidsynth/|
+|RoughDraft|PowerShell Media Multitool|https://roughdraft.start-automating.com/|https://github.com/StartAutomating/RoughDraft|
+|Strudel|JavaScript Musical Terminal|https://strudel.cc|https://codeberg.org/uzu/strudel|
+|Turtle|Turtle Graphics in a PowerShell|https://psturtle.com/|https://github.com/PoshWeb/Turtle
+---
 
 #### CSound
 
@@ -972,6 +960,40 @@ It can do much more than we could briefly describe, and works with a simple XML 
 
 Wave can generate sounds using `csound` with `wave csound` (if csound is installed).
 
+#### Cycletron
+
+[Cycletron](https://github.com/nukleas/cycletron) is a cool project that brings Strudel syntax to Rust and WASM.
+
+It's a live coding envrionment for music.  Play with it [here](https://cycletron.naderlabs.io/play)
+
+#### FFMpeg
+
+[ffmpeg](https://ffmpeg.org) is a swiss army knife for media manipulation.
+
+It can easily convert audio formats to and from `.wav`, and provides a number of audio filters that Wave does not yet support.
+
+#### FluidSynth
+
+[FluidSynth](https://www.fluidsynth.org/) is the synthesizer living underneath almost every audio app.
+
+It is used as a library and terminal application and can synthesize waves any way you want it.
+
+#### RoughDraft
+
+FFMpeg can be a little hard to work with, so we made it easier with PowerShell.
+[RoughDraft](https://github.com/StartAutomating/RoughDraft)
+
+RoughDraft can help you convert waves, add additional effects, and visualize the waveform.
+
+#### Strudel
+
+[Strudel](https://strudel.cc) is an interactive music web REPL.
+
+It allows you to experiment with audio in a browser and is an incredibly flexible interactive synthesizer.
+
+You can export anything you make in Strudel to a `.wav` file, and work with it in Wave.
+
+
 #### Turtle
 
 [Turtle](https://github.com/PoshWeb/Turtle) is an old language for vector graphics, 
@@ -980,6 +1002,12 @@ made new with PowerShell.
 It uses a similar syntax as Wave to generate graphics and animations.
 
 Between Turtle and Wave, we can generate audio and video to our heart's content.
+
+Because Turtle and Wave both output HTML compatible types, 
+this pair of modules lets us create hypermedia that works in any browser.
+
+Because both Turtle and Wave can be trigger on events, 
+this provides the primary parts to a cross platform engine.
 
 '@  
 
@@ -1075,7 +1103,7 @@ I hope you have fun exploring the musical universe, and enjoy your new <s>noisem
 
 '@
 
-    Goodbye = @'
+    Signoff = @'
 ---
 
 Hope this helps,

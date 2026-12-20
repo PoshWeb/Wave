@@ -119,7 +119,7 @@ Import-Module ./ -PassThru
 #endregion Git installation instructions
 
 # Show any intro section defined in the manifest
-$module.PrivateData.PSData.PSIntro
+$module.PrivateData.PSIntro
 
 
 if ($module.PrivateData.Roadmap) {
