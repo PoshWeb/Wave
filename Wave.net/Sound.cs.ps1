@@ -1315,8 +1315,6 @@ else if (sine < 0) {
 
 For each of our waveforms we want to generate multiple overloads:
 
-* A simple monophonic generator that generates a frequency over time
-  * `[double]`frequency, `[double]`time, `[double]`weight, `[uint32]`sampleRate
 * A sweeping monophonic generator that accepts a list of frequencies over time.
   * `[double]`time, `[double[]]`frequency, `[double[]]`weight, `[uint32]`sampleRate  
 * A simple polyphonic generator that accepts a time, list frequencies, list of weights, and sample rate
@@ -1331,83 +1329,24 @@ It should be put into an appropriate envelope.
 #>
 foreach ($waveType in $waveForms.Keys) {
 
-    #region Simple Monophonic
-@"
-    /// <summary>
-    /// ${wavetype} generator.
-    /// </summary>
-    /// <param name='frequency'>
-    /// A sequence of double[] representing the time.
-    /// Each whole number should be a sample.</param>
-    /// <param name='frequency'>
-    /// A sequence of frequencies.
-    /// The combined wave is the sum of all frequencies.
-    /// </param>
-    /// <returns>
-    /// An `IEnumerable<double>` of samples.
-    /// This is the raw unattenuated waveform.
-    /// </returns>        
-    public static IEnumerable<double> $WaveType (
-        double frequency,
-        double time = 60.0/128.0,
-        double weight = 0.5,
-        double velocity = 0,
-        double phase = 0,
-        double step = 1,
-        double sampleRate = 44100
-    ) {
-        if (sampleRate == 0) { yield break; }
-        int sampleCount = (int)Math.Round((time * sampleRate));
-        
-        double f = (Math.PI * 2 * frequency)/sampleRate;
-        double w = weight;
-        
-        if (step == 0) {step = 1;}
-        
-        if (phase < 0) {step *= -1;}
-
-        double total = ((double)sampleCount + phase) * step;
-        double ft;
-        for (double sampleNumber = phase; 
-            Math.Abs(sampleNumber) < Math.Abs(total);
-            sampleNumber+=step
-        ) {
-            double sample = 0;
-            double t = sampleNumber;
-            ft = (sampleNumber - phase)/total; 
-            $(
-                $waveForms[$waveType] -split '(?>\r\n|\n)' -ne '' -join "$(
-                    ([Environment]::NewLine) +(' ' * 12)
-                )"
-            )
-            
-            if (velocity == 0) {
-                yield return sample;
-            } else {
-                double e = 1.0 - (t * velocity/total);
-                if (e < 0) { e = 0; }
-                if (e > 2) { e = 2; }                
-                yield return sample * w * e;
-            }            
-        }
-        yield break;
-    }
-"@
-    #endregion Simple Monophonic
-
     #region Sweeping Monophonic    
 @"
     /// <summary>
-    /// ${wavetype} generator.
+    /// ${wavetype} sweeping monophonic generator.
+    /// This sweeps between one or more frequencies.
     /// </summary>
     /// <param name='frequency'>
-    /// A sequence of double[] representing the time.
-    /// Each whole number should be a sample.</param>
-    /// <param name='time'>
+    /// One or more frequencies
+    /// </param>
+    /// <param name='duration'>
     /// The number of seconds to generate    
     /// </param>
     /// <param name='weight'>
     /// The weight applied to each sample.  This scales the volume.    
+    /// </param>
+    /// <param name='velocity'>
+    /// The velocity.  If 0 is provided, will output the raw wave
+    /// By default, will have a velocity of 1, which fades the wave over time.
     /// </param>
     /// <param name='sampleRate'>
     /// The sample rate.
@@ -1415,45 +1354,104 @@ foreach ($waveType in $waveForms.Keys) {
     /// </param>
     /// <returns>
     /// An `IEnumerable<double>` of samples.
-    /// This is the raw unattenuated waveform.
+    /// This is the waveform.
     /// </returns>        
     public static IEnumerable<double> $WaveType (
         List<double> frequency,
-        double time = 60.0/128.0,
-        double weight = 0.5,
+        double duration = 0.42,
+        double weight = (1.0 / Math.PI),
+        double velocity = 1,
         uint sampleRate = (uint)44100
     ) {
+        double time = duration;
+
+        // If there is no frequency, there is no sound
         if (frequency.Count == 0) { yield break; }
+
+        // If we only have one frequency
         if (frequency.Count == 1) {
-            foreach (double sample in $WaveType(frequency[0], time,weight,sampleRate)) {
-                yield return sample;
-            }
-            yield break;
+            // do a minor math cheat and make it two
+            // this will let us "sweep" from one frequency to itself.
+            // This will play a constant frequency
+            frequency.Add(frequency[0]);
         }
 
         int sampleCount = (int)Math.Round((double)time * (double)sampleRate);
+        
+        // We normally step forward
+        double step = 1;
+        // but if time is negative, we want to step backward instead
+        if (time < 0) { step = -1; }
 
+        // If velocity is greater than 2
+        if (velocity > 2) {
+            // presume it to be a percent
+            velocity /= 100;
+        }
+
+        // Determine our total
+        double total = (double)sampleCount * step;
+
+        // default our weight
         double w = weight;
+
         double frequencyStepLength = (double)sampleCount/(double)frequency.Count;
-        for (int sampleNumber = 0; sampleNumber < sampleCount;sampleNumber++) {
+
+        for (double sampleNumber = 0; 
+            Math.Abs(sampleNumber) < Math.Abs(total);
+            sampleNumber+=step
+        ) {
             double sample = 0;
-            double t = (double)sampleNumber;
+            double t = sampleNumber;
             double ft = (
                 (double)sampleNumber/(double)sampleCount
             );
-             
-            double fromFrequency = frequency[(int)Math.Floor(ft * (frequency.Count - 1))];            
+            
+            // Determine our previous and next step
+            double fromFrequency = frequency[(int)Math.Floor(ft * (frequency.Count - 1))];                        
             double toFrequency =  frequency[(int)Math.Ceiling(ft * (frequency.Count - 1))];
+            
+            // and then use that to get the frequency at this moment.
             double momentFrequency = fromFrequency + (
                 (toFrequency - fromFrequency) * ((ft * (frequency.Count - 1)) % 1)
             );
+            
+            // Get the frequency at the sample rate
             double f = (Math.PI * 2 * momentFrequency)/sampleRate;
+
+            // and generate our wave
             $(
                 $waveForms[$waveType] -split '(?>\r\n|\n)' -ne '' -join "$(
                     ([Environment]::NewLine) +(' ' * 12)
                 )"
             )
-            yield return sample;
+
+            // If velocity was 0, infinity, or max value
+            if (velocity == 0 ||
+                velocity == double.PositiveInfinity ||
+                velocity == double.MaxValue
+            ) {
+                // Return the raw sample
+                yield return sample;
+            }
+            // If velocity was -infinity, -0, or min value
+            else if (
+                velocity == double.NegativeInfinity ||
+                velocity == double.NegativeZero ||
+                velocity == double.MinValue
+            ) {
+                // Return the raw sample in the opposite phase
+                yield return sample * -1;
+            }
+            else {
+                // Otherwise, calculate our envelope at this moment 
+                double e = 1.0 - Math.Abs((t * velocity/total));
+                // Make sure we don't go negative
+                if (e < 0) { e = 0; }
+                // Or get too loud
+                if (e > 2) { e = 2; }
+                yield return sample * e;
+            }
         }
         yield break;
     }
@@ -1465,9 +1463,9 @@ foreach ($waveType in $waveForms.Keys) {
     /// <summary>
     /// ${wavetype} generator.
     /// </summary>
-    /// <param name='time'>
-    /// A sequence of double[] representing the time.
-    /// Each whole number should be a sample.</param>
+    /// <param name='duration'>
+    /// The duration
+    /// </param>
     /// <param name='frequency'>
     /// A sequence of frequencies.
     /// The combined wave is the sum of all frequencies.
@@ -1476,24 +1474,24 @@ foreach ($waveType in $waveForms.Keys) {
     /// An `IEnumerable<double>` of samples.
     /// This is the raw unattenuated waveform.
     /// </returns>    
-    /// </exception>
     public static IEnumerable<double> $WaveType (
-        double time,
+        double duration,
         IEnumerable<double> frequency,
         double[] weight = null,
         uint sampleRate = (uint)44100
     ) {
-        int sampleCount = (int)Math.Round((time * (double)sampleRate));
+        double time = duration;
+        int sampleCount = (int)Math.Abs(Math.Round((time * (double)sampleRate)));
         if (weight == null) {
             weight = new double[1];
-            weight[0] = 1;            
+            weight[0] = 1;
         }
         // If the weight is zero, make it 1
         if (weight.Length == 1 && weight[0] == 0) {
             weight[0] = 1;
         }
         for (int sampleNumber = 0; sampleNumber < sampleCount;sampleNumber++) {
-            double t = (double)sampleNumber;        
+            double t = (double)sampleNumber;
             // If the frequency was null, return silence
             if (frequency == null) {
                 yield return 0.0;
@@ -1535,83 +1533,7 @@ foreach ($waveType in $waveForms.Keys) {
         yield break;
     }
 "@    
-    #endregion Simple Polyphonic
-
-    #region Complex Polyphonic
-@"
-    /// <summary>
-    /// ${wavetype} generator.
-    /// </summary>
-    /// <param name='time'>
-    /// A sequence of double[] representing the time.
-    /// Each whole number should be a sample.</param>
-    /// <param name='frequency'>
-    /// A sequence of frequencies.
-    /// The combined wave is the sum of all frequencies.
-    /// </param>
-    /// <returns>
-    /// An `IEnumerable<double>` of samples.
-    /// This is the raw unattenuated waveform.
-    /// </returns>    
-    /// </exception>
-    public static IEnumerable<double> $WaveType (
-        IEnumerable<double> time,
-        IEnumerable<double> frequency,
-        double[] weight
-    ) {
-        // If there is no time, break
-        if (time == null) { yield break; }
-        // If there is no weight, break
-        if (weight == null) {
-            yield break;
-        }
-        // If the weight is zero, make it 1
-        if (weight.Length == 1 && weight[0] == 0) {
-            weight[0] = 1;
-        }
-        // For each sample we want to generate
-        foreach (double t in time) {
-            // If the frequency was null, return silence
-            if (frequency == null) {
-                yield return 0.0;
-            } else {
-                // Otherwise, we want to sum multiple waveforms
-                // so start our frequency count at zero
-                int freqNumber = 0;
-                // and our sample at 0.0
-                double sample = 0.0;                
-                // Then set the weight to the first item in the list.
-                double w = weight[0];               
-                // Then generate the wave for each frequency 
-                foreach (double f in frequency) {
-                    // adding each of our outputs to the sample.
-                    $(
-                        $waveForms[$waveType] -split '(?>\r\n|\n)' -ne '' -join "$(
-                            ([Environment]::NewLine) +(' ' * 20)
-                        )"
-                    )
-                    // Move onto the next frequency
-                    freqNumber++;
-                    // If we have any more weights
-                    if (freqNumber < weight.Length) {
-                        // Make the next frequency that weight.
-                        w = weight[freqNumber];
-                    } else {
-                        // Otherwise, half the weight                        
-                        w /= 2; 
-                    }
-                }
-                // Yield our sample, letting iteration continue.
-                yield return sample;
-            }
-        }
-        
-        // When we have reached the end of our time
-        // take a break.        
-        yield break;
-    }
-"@
-    #endregion Complex Polyphonic    
+    #endregion Simple Polyphonic    
 }
 
 )
