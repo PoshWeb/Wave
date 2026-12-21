@@ -754,6 +754,10 @@ As you can see and hear, you can do quite a lot with `Wave`.
 
 Please, play around!  Experiment.  Make some Waves.  Enjoy!
 
+---
+
+
+---
 
 ### Roadmap
 
@@ -774,6 +778,8 @@ The high level roadmap is:
 
 Please star this repo to stay up to date, and look forward to new tools in the new year.
 
+---
+
 ### Awesome AV Projects
 
 There are a lot of awesome open source audio visual projects out there.
@@ -789,6 +795,7 @@ We'd love to highlight a few of them:
 |RoughDraft|PowerShell Media Multitool|https://roughdraft.start-automating.com/|https://github.com/StartAutomating/RoughDraft|
 |Strudel|JavaScript Musical Terminal|https://strudel.cc|https://codeberg.org/uzu/strudel|
 |Turtle|Turtle Graphics in a PowerShell|https://psturtle.com/|https://github.com/PoshWeb/Turtle
+
 ---
 
 #### CSound
@@ -847,6 +854,8 @@ this pair of modules lets us create hypermedia that works in any browser.
 
 Because both Turtle and Wave can be trigger on events, 
 this provides the primary parts to a cross platform engine.
+
+---
 
 ### Adknowledgements 
 

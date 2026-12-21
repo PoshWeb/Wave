@@ -2639,23 +2639,11 @@ function processOutput {
     # NOTE: This may lead to multiple types of output in the pipeline.
     # Luckily, this should be one of the few cases where this does not annoy too much.
     # Properties being returned will largely be strings or numbers, and these will always output directly.
-    if ($null -ne $stepOutput -and -not ($stepOutput.pstypenames -eq 'wave') -and $IsMethod) {
-        if ($stepOutput -as [Collections.IDictionary[]]) {
-            $currentWave.Melody += $stepOutput
-            $currentWave = $currentWave.Sound()
-        }
-        elseif ($stepOutput -is [double[]]) {
-            $currentWave.Data += (wave @waveSplat -Samples $stepOutput).Data
-        }
-        elseif ($stepOutput -is [byte[]]) {
-            $currentWave.Data += $stepOutput
-        }        
-        else {
-            # Output the step
-            $stepOutput
-            # and set the output wave to false.
-            $outputWave = $false
-        }        
+    if ($null -ne $stepOutput -and -not ($stepOutput.pstypenames -eq 'wave') -and $IsMethod) {      
+        # Output the step
+        $stepOutput
+        # and set the output wave to false.
+        $outputWave = $false      
     } elseif ($stepOutput.pstypenames -contains 'Wave') {        
         # The step output is our new wave
         $newWave = $stepOutput
@@ -2689,11 +2677,10 @@ $unbound = @()
     $progress.status = "$(if ($arg -is [string]) { $arg + ' '})$($argIndex) / $($wordsAndArguments.Length)"
     Write-Progress @progress
     # If the argument is not in the member names list, we can complain about it.
-    if ($arg -is [string]) {
-        
+    if ($arg -is [string]) {        
         if ($arg -notin $waveType.Members.Keys) {
-            $unbound += $arg    
-            continue            
+            $unbound += $arg
+            continue
         }
     }    
 
