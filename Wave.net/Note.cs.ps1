@@ -381,7 +381,7 @@ public static TimeSpan DefaultTempo {
 "@
 
 @"
-static double _defaultVolume = 0.42;
+static double _defaultVolume = 1.0 / Math.PI;
 
 /// <summary>
 /// Shared Default Volume.
@@ -515,9 +515,8 @@ foreach ($waveType in 'Sine', 'Triangle', 'Square', 'Sawtooth') {
         if (
             this.Chords != null &&
             this.Chords.Length > 0
-        ) {                        
-            
-            foreach (Frequency frequency in this.Frequency) {                
+        ) {
+            foreach (Frequency frequency in this.Frequency) {
                 allSamples.Add(                 
                     (new List<double>(
                         frequency.$waveType(
@@ -557,7 +556,7 @@ foreach ($waveType in 'Sine', 'Triangle', 'Square', 'Sawtooth') {
         if (this.Envelope != null && 
             this.Envelope.Length > 0
         ) {
-            foreach (Frequency frequency in this.Frequency) {                                    
+            foreach (Frequency frequency in this.Frequency) {
                 allSamples.Add(
                     (new List<double>(
                         frequency.$waveType(this.Duration, this.SampleRate, this.Volume, this.Envelope)
