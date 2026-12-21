@@ -1,0 +1,4 @@
+Channels
+SampleRate
+BitsPerSample
+Duration
