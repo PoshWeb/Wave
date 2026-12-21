@@ -502,9 +502,13 @@ $newForm = [Regex]::Replace($oldForm, ',\s{0,}-?\d+',{
     'REST', '~' -replace # and replace their RESTs with our own
     ',', ' ' # and put spaces in between, because commas would try to combine.
 
+$newWave = $this
+if (-not $newWave) {
+    $newWave = wave
+}
 
 # return $newForm
-$arduinoWave = wave instrument $Instrument bpm $bpm note $newForm 
+$arduinoWave = $newWave | wave instrument $Instrument bpm $bpm note $newForm 
 if (-not $arduinoWave.Duration.TotalSeconds) {
     Write-Warning "Unable to translate sequence"
     Write-Warning "$sequence "
