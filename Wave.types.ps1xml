@@ -3519,8 +3519,10 @@ $volumeDivisor = 1
 [Wave.Note]::DefaultVolume = $baseVolume = 
     if ($this.Volume) {    
         $this.Volume
+    } elseif ([Wave.Note]::DefaultVolume) {
+        [Wave.Note]::DefaultVolume
     } else {
-        1/([Math]::PI * 2)
+        1/([Math]::PI)
     }
 
 # Collect our list of letter note frequencies  
