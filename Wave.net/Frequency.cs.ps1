@@ -883,7 +883,10 @@ foreach ($envelope in $Envelopes.Keys) {
 
 
 @(
-
+# A little preprocessor directive changes the line and file name
+@"
+#line 1 "$($MyInvocation.MyCommand.Source | Split-Path -Leaf)"
+"@
 if ($namespace) {
     "namespace $namespace {"
 }
