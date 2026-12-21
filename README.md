@@ -671,10 +671,10 @@ If we pass a list of frequencies, we will sweep
 ~~~PowerShell
 wave -Samples (
     @( 
-        [Wave.Sound]::Sine(@($c4,$c3), 0.42)
-        [Wave.Sound]::Sine(@($a3,$a4), 0.42)
-        [Wave.Sound]::Sine(@($f4,$f3), 0.42)
-        [Wave.Sound]::Sine(@($e3,$e4), 0.42)
+        [Wave.Sound]::Sine(@($c4,$c3))
+        [Wave.Sound]::Sine(@($a3,$a4))
+        [Wave.Sound]::Sine(@($f4,$f3))
+        [Wave.Sound]::Sine(@($e3,$e4))
     )
 ) play
 ~~~
@@ -684,10 +684,10 @@ This can sound dramatically different with different instruments
 ~~~PowerShell
 wave -Samples (
     @( 
-        [Wave.Sound]::Sine(@($c4,$c3), 0.42)
-        [Wave.Sound]::Triangle(@($a3,$a4), 0.42)
-        [Wave.Sound]::Square(@($f4,$f3), 0.42)
-        [Wave.Sound]::Sawtooth(@($e3,$e4), 0.42)
+        [Wave.Sound]::Sine(@($c4,$c3))
+        [Wave.Sound]::Triangle(@($a3,$a4))
+        [Wave.Sound]::Square(@($f4,$f3))
+        [Wave.Sound]::Sawtooth(@($e3,$e4))
     )
 ) play
 ~~~
@@ -706,15 +706,15 @@ $mySound = [Wave.Sound]::New()
 $mySound.Samples = @(
     [Wave.Sound]::Sine($c3)
     [Wave.Sound]::Triangle($a3)
-    [Wave.Sound]::Square($e3)
-    [Wave.Sound]::Sawtooth($f3)
+    [Wave.Sound]::Square($f3)
+    [Wave.Sound]::Sawtooth($e3)
 )
 
 $mySound.Samples += @(
     [Wave.Sound]::Sine($c4)
     [Wave.Sound]::Triangle($a4)
-    [Wave.Sound]::Square($e4)
-    [Wave.Sound]::Sawtooth($f4)
+    [Wave.Sound]::Square($f4)
+    [Wave.Sound]::Sawtooth($e4)
 )
 wave -Samples $mySound play
 ~~~
@@ -726,31 +726,34 @@ $channels = @(
     ,[double[]][Wave.Sound]::New(@(
         [Wave.Sound]::Sine($c3)
         [Wave.Sound]::Triangle($a3)
-        [Wave.Sound]::Square($e3)
-        [Wave.Sound]::Sawtooth($f3)
+        [Wave.Sound]::Square($f3)
+        [Wave.Sound]::Sawtooth($e3)
 
         [Wave.Sound]::Sine($c4)
         [Wave.Sound]::Triangle($a4)
-        [Wave.Sound]::Square($e4)
-        [Wave.Sound]::Sawtooth($f4)
+        [Wave.Sound]::Square($f4)
+        [Wave.Sound]::Sawtooth($e4)
     ))
     ,[double[]][Wave.Sound]::New(@(
         [Wave.Sound]::Sine($c4)
         [Wave.Sound]::Triangle($a4)
-        [Wave.Sound]::Square($e4)
-        [Wave.Sound]::Sawtooth($f4)
+        [Wave.Sound]::Square($f4)
+        [Wave.Sound]::Sawtooth($e4)
 
         [Wave.Sound]::Sine($c3)
         [Wave.Sound]::Triangle($a3)
-        [Wave.Sound]::Square($e3)
-        [Wave.Sound]::Sawtooth($f3)
+        [Wave.Sound]::Square($f3)
+        [Wave.Sound]::Sawtooth($e3)
     ))
 )
 
 wave -Stereo $channels play
 ~~~
 
-As you can see and hear, we can do quite a lot with `Wave`.
+As you can see and hear, you can do quite a lot with `Wave`.
+
+Please, play around!  Experiment.  Make some Waves.  Enjoy!
+
 
 ### Roadmap
 
@@ -765,6 +768,7 @@ The high level roadmap is:
 * Support for SoundFont and DLS files
 * Support for MIDI file conversion
 * Improving sampling and sequencing
+* Improving compiled surface area
 * More filters and fun
 * Additional interactivity
 
@@ -930,3 +934,8 @@ Your desire to explore and educate yourselves has inspired me to make many educa
 
 I hope you have fun exploring the musical universe, and enjoy your new <s>noisemaker</s> toy.
 
+---
+
+Have Fun & Hope this helps,
+
+James

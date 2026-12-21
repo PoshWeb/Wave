@@ -126,6 +126,119 @@ PrivateData = @{
 
         # ReleaseNotes of this module
         ReleaseNotes = @'
+## Wave 0.2
+
+### Initial Release of Wave
+
+Make waves with PowerShell.
+
+Here's a brief selection of examples
+
+~~~PowerShell
+# We can just play notes
+wave note CAFE play
+~~~
+
+~~~PowerShell
+# We can just play notes in a lower octave
+wave note cafe play
+~~~
+
+~~~PowerShell
+# We can play notes in letter number format
+wave note D4E4C4C3G3 play
+~~~
+
+~~~PowerShell
+# We can play notes on an instrument in letter number format
+wave instrument @('supersaw') note D4 E4 C4 C3 G3 play
+~~~
+
+
+~~~PowerShell
+# We can sweep
+wave -Samples (
+    [Wave.Sound]::Sine(($a4,$a5), 0.42)
+) play
+~~~
+
+~~~PowerShell
+# We can play in stereo
+wave -Stereo @(
+    ,(wave note CaFe).Samples
+    ,(wave note cAfE).Samples
+) play
+~~~
+
+~~~PowerShell
+# We can sweep in stereo
+wave -Stereo @(
+    ,[double[]][Wave.Sound]::Sine(($a4,$a5), 0.42)
+    ,[double[]][Wave.Sound]::Sine(($a5,$a4), 0.42)
+) play
+~~~
+
+We can use PowerShell events to trigger sounds.
+
+This lets us construct custom sound effects we can trigger whenever we want.
+
+~~~PowerShell
+# Let's make a bleep
+$subscribe = Register-EngineEvent -SourceIdentifier Bleep -Action {
+    wave -Samples (
+        [Wave.Sound]::Sine(($a4,$a5), 0.42)
+    ) play
+}
+New-Event -SourceIdentifier Bleep
+Get-EventSubscriber -SourceIdentifier Bleep | Unregister-Event
+~~~
+
+~~~PowerShell
+# Let's make a bloop
+$subscribe = Register-EngineEvent -SourceIdentifier Bloop -Action {
+    wave -Samples (
+        [Wave.Sound]::Sine(($a5,$a4), 0.42)
+    ) play
+}
+New-Event -SourceIdentifier Bloop
+Get-EventSubscriber -SourceIdentifier Bloop | Unregister-Event
+~~~
+
+~~~PowerShell
+# This sweep may sound like "what"
+$subscribe = Register-EngineEvent -SourceIdentifier What -Action {
+    wave -Samples (
+        [Wave.Sound]::Sawtooth(($e3,$e4), 0.42)
+    ) play
+}
+New-Event -SourceIdentifier What
+Get-EventSubscriber -SourceIdentifier What | Unregister-Event
+~~~
+
+~~~PowerShell
+# This sweep may sound like "what the"
+$subscribe = Register-EngineEvent -SourceIdentifier WhatThe -Action {
+    wave -Samples @(
+        [Wave.Sound]::Sawtooth(($e3,$e4), 0.42)
+        [Wave.Sound]::Sawtooth(($e4,$e3), 0.3)
+    ) play
+}
+New-Event -SourceIdentifier WhatThe
+Get-EventSubscriber -SourceIdentifier WhatThe | Unregister-Event
+~~~
+
+~~~PowerShell
+# This sweep may sound like "wtf"
+$subscribe = Register-EngineEvent -SourceIdentifier WTF -Action {
+    wave -Samples @(
+        [Wave.Sound]::Sawtooth(($e3,$e4), 0.42)
+        [Wave.Sound]::Sawtooth(($e4,$e3), 0.3)
+        [Wave.Sound]::Sawtooth(($a4,($a4 - 10)), 0.42)
+    ) play
+}
+New-Event -SourceIdentifier WTF
+Get-EventSubscriber -SourceIdentifier WTF | Unregister-Event
+~~~
 
 '@
 
@@ -787,10 +900,10 @@ If we pass a list of frequencies, we will sweep
 ~~~PowerShell
 wave -Samples (
     @( 
-        [Wave.Sound]::Sine(@($c4,$c3), 0.42)
-        [Wave.Sound]::Sine(@($a3,$a4), 0.42)
-        [Wave.Sound]::Sine(@($f4,$f3), 0.42)
-        [Wave.Sound]::Sine(@($e3,$e4), 0.42)
+        [Wave.Sound]::Sine(@($c4,$c3))
+        [Wave.Sound]::Sine(@($a3,$a4))
+        [Wave.Sound]::Sine(@($f4,$f3))
+        [Wave.Sound]::Sine(@($e3,$e4))
     )
 ) play
 ~~~
@@ -800,10 +913,10 @@ This can sound dramatically different with different instruments
 ~~~PowerShell
 wave -Samples (
     @( 
-        [Wave.Sound]::Sine(@($c4,$c3), 0.42)
-        [Wave.Sound]::Triangle(@($a3,$a4), 0.42)
-        [Wave.Sound]::Square(@($f4,$f3), 0.42)
-        [Wave.Sound]::Sawtooth(@($e3,$e4), 0.42)
+        [Wave.Sound]::Sine(@($c4,$c3))
+        [Wave.Sound]::Triangle(@($a3,$a4))
+        [Wave.Sound]::Square(@($f4,$f3))
+        [Wave.Sound]::Sawtooth(@($e3,$e4))
     )
 ) play
 ~~~
@@ -822,15 +935,15 @@ $mySound = [Wave.Sound]::New()
 $mySound.Samples = @(
     [Wave.Sound]::Sine($c3)
     [Wave.Sound]::Triangle($a3)
-    [Wave.Sound]::Square($e3)
-    [Wave.Sound]::Sawtooth($f3)
+    [Wave.Sound]::Square($f3)
+    [Wave.Sound]::Sawtooth($e3)
 )
 
 $mySound.Samples += @(
     [Wave.Sound]::Sine($c4)
     [Wave.Sound]::Triangle($a4)
-    [Wave.Sound]::Square($e4)
-    [Wave.Sound]::Sawtooth($f4)
+    [Wave.Sound]::Square($f4)
+    [Wave.Sound]::Sawtooth($e4)
 )
 wave -Samples $mySound play
 ~~~
@@ -842,31 +955,34 @@ $channels = @(
     ,[double[]][Wave.Sound]::New(@(
         [Wave.Sound]::Sine($c3)
         [Wave.Sound]::Triangle($a3)
-        [Wave.Sound]::Square($e3)
-        [Wave.Sound]::Sawtooth($f3)
+        [Wave.Sound]::Square($f3)
+        [Wave.Sound]::Sawtooth($e3)
 
         [Wave.Sound]::Sine($c4)
         [Wave.Sound]::Triangle($a4)
-        [Wave.Sound]::Square($e4)
-        [Wave.Sound]::Sawtooth($f4)
+        [Wave.Sound]::Square($f4)
+        [Wave.Sound]::Sawtooth($e4)
     ))
     ,[double[]][Wave.Sound]::New(@(
         [Wave.Sound]::Sine($c4)
         [Wave.Sound]::Triangle($a4)
-        [Wave.Sound]::Square($e4)
-        [Wave.Sound]::Sawtooth($f4)
+        [Wave.Sound]::Square($f4)
+        [Wave.Sound]::Sawtooth($e4)
 
         [Wave.Sound]::Sine($c3)
         [Wave.Sound]::Triangle($a3)
-        [Wave.Sound]::Square($e3)
-        [Wave.Sound]::Sawtooth($f3)
+        [Wave.Sound]::Square($f3)
+        [Wave.Sound]::Sawtooth($e3)
     ))
 )
 
 wave -Stereo $channels play
 ~~~
 
-As you can see and hear, we can do quite a lot with `Wave`.
+As you can see and hear, you can do quite a lot with `Wave`.
+
+Please, play around!  Experiment.  Make some Waves.  Enjoy!
+
 '@
 
 
@@ -1107,7 +1223,7 @@ I hope you have fun exploring the musical universe, and enjoy your new <s>noisem
     Signoff = @'
 ---
 
-Hope this helps,
+Have Fun & Hope this helps,
 
 James
 '@ 

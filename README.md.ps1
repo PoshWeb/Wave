@@ -138,8 +138,8 @@ if ($module.PrivateData.Dedication) {
     $module.PrivateData.Dedication
 }
 
-if ($module.PrivateData.Goodbye) {
-    $module.PrivateData.Goodbye
+if ($module.PrivateData.Signoff) {
+    $module.PrivateData.Signoff
 }
 
 Pop-Location
