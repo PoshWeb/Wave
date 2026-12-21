@@ -128,11 +128,9 @@ PrivateData = @{
         ReleaseNotes = @'
 ## Wave 0.2
 
-### Initial Release of Wave
+### Make waves with PowerShell!
 
-Make waves with PowerShell.
-
-Here's a brief selection of examples
+We can make and manipulate raw audio in PowerShell!
 
 ~~~PowerShell
 # We can just play notes
@@ -180,7 +178,8 @@ wave -Stereo @(
 
 We can use PowerShell events to trigger sounds.
 
-This lets us construct custom sound effects we can trigger whenever we want.
+This lets us construct custom sound effects we can trigger whenever we want,
+and allows us to easily construct an audio vocabulary.
 
 ~~~PowerShell
 # Let's make a bleep
@@ -239,6 +238,10 @@ $subscribe = Register-EngineEvent -SourceIdentifier WTF -Action {
 New-Event -SourceIdentifier WTF
 Get-EventSubscriber -SourceIdentifier WTF | Unregister-Event
 ~~~
+
+We can now make waves with PowerShell!
+
+Have fun!
 
 '@
 
