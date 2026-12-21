@@ -787,7 +787,7 @@ There are a lot of awesome open source audio visual projects out there.
 We'd love to highlight a few of them:
 
 |Name|Description|Website|Repository|
-|-|-|
+|-|-|-|-|
 |CSound|Sound and Music Computing|https://csound.com/|https://github.com/csound/csound|
 |Cycletron|Live coding for music, built on Rust|https://cycletron.naderlabs.io/play|https://github.com/nukleas/cycletron|
 |ffmpeg|Overpowered media multitool|https://ffmpeg.org|https://github.com/FFmpeg/FFmpeg|
