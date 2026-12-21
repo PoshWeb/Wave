@@ -983,8 +983,6 @@ As you can see and hear, you can do quite a lot with `Wave`.
 
 Please, play around!  Experiment.  Make some Waves.  Enjoy!
 
----
-
 '@
 
 
@@ -1047,12 +1045,13 @@ The high level roadmap is:
 
 * Support for SoundFont and DLS files
 * Support for MIDI file conversion
+* MusicXML support
 * Improving sampling and sequencing
 * Improving compiled surface area
 * More filters and fun
 * Additional interactivity
 
-Please star this repo to stay up to date, and look forward to new tools in the new year.
+Please star this repo to stay up to date, and look forward to the updates!
 
 '@
     Projects = @'    
